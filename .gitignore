@@ -1,4 +1,8 @@
 *.iml
 .idea
 out
-/src/META-INF/
+META-INF
+.DS_Store
+target/
+dependency-reduced-pom.xml
+.idea/
