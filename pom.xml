@@ -1,0 +1,149 @@
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0
+                             http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <groupId>app</groupId>
+    <artifactId>scrabbleGui</artifactId>
+    <version>0.0.1</version>
+
+    <properties>
+        <!-- Java toolchain: target Azul/Zulu 21 -->
+        <maven.compiler.release>21</maven.compiler.release>
+
+        <!-- lib versions -->
+        <junit.jupiter.version>5.11.1</junit.jupiter.version>
+        <assertj.version>3.26.3</assertj.version>
+        <mockito.version>5.12.0</mockito.version>
+        <testcontainers.version>1.20.1</testcontainers.version>
+        <jqwik.version>1.9.2</jqwik.version>
+        <javafx.version>21.0.5</javafx.version>
+
+        <!-- quality bars -->
+        <fail.coverage>0.80</fail.coverage>
+    </properties>
+
+    <dependencies>
+        <!-- Core testing -->
+        <dependency>
+            <groupId>org.junit.jupiter</groupId><artifactId>junit-jupiter</artifactId>
+            <version>${junit.jupiter.version}</version><scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.assertj</groupId><artifactId>assertj-core</artifactId>
+            <version>${assertj.version}</version><scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.mockito</groupId><artifactId>mockito-core</artifactId>
+            <version>${mockito.version}</version><scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.mockito</groupId><artifactId>mockito-junit-jupiter</artifactId>
+            <version>${mockito.version}</version><scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.testcontainers</groupId><artifactId>junit-jupiter</artifactId>
+            <version>${testcontainers.version}</version><scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>net.jqwik</groupId><artifactId>jqwik</artifactId>
+            <version>${jqwik.version}</version><scope>test</scope>
+        </dependency>
+
+        <!-- JavaFx at runtime -->
+        <dependency>
+            <groupId>org.openjfx</groupId><artifactId>javafx-controls</artifactId>
+            <version>${javafx.version}</version>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <!-- Make surefire run JUnit 5; exclude @Tag("it") by default -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <version>3.2.5</version>
+                <configuration>
+                    <useModulePath>false</useModulePath>
+                    <excludedGroups>it</excludedGroups>
+                </configuration>
+            </plugin>
+
+            <!-- Failsafe runs *IT.java tests on verify -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-failsafe-plugin</artifactId>
+                <version>3.2.5</version>
+                <executions>
+                    <execution>
+                        <goals><goal>integration-test</goal><goal>verify</goal></goals>
+                        <configuration>
+                            <includes><include>**/*IT.java</include></includes>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+
+            <!-- Coverage  -->
+            <plugin>
+                <groupId>org.jacoco</groupId>
+                <artifactId>jacoco-maven-plugin</artifactId>
+                <version>0.8.12</version>
+                <executions>
+                    <execution><goals><goal>prepare-agent</goal></goals></execution>
+                    <execution>
+                        <id>report</id><phase>verify</phase>
+                        <goals><goal>report</goal><goal>check</goal></goals>
+                        <configuration>
+                            <rules>
+                                <rule><element>BUNDLE</element>
+                                    <limits>
+                                        <limit>
+                                            <counter>INSTRUCTION</counter>
+                                            <value>COVEREDRATIO</value>
+                                            <minimum>${fail.coverage}</minimum>
+                                        </limit>
+                                    </limits>
+                                </rule>
+                            </rules>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+
+    <!-- JavaFX UI testing via profile -->
+    <profiles>
+        <profile>
+            <id>ui-tests</id>
+            <dependencies>
+                <dependency>
+                    <groupId>org.testfx</groupId><artifactId>testfx-junit5</artifactId>
+                    <version>4.0.18</version><scope>test</scope>
+                </dependency>
+                <dependency>
+                    <groupId>org.testfx</groupId><artifactId>openjfx-monocle</artifactId>
+                    <version>jdk-12.0.1+2</version><scope>test</scope>
+                </dependency>
+            </dependencies>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-surefire-plugin</artifactId>
+                        <version>3.2.5</version>
+                        <configuration>
+                            <systemPropertyVariables>
+                                <testfx.headless>true</testfx.headless>
+                                <glass.platform>Monocle</glass.platform>
+                                <monocle.platform>Headless</monocle.platform>
+                            </systemPropertyVariables>
+                        </configuration>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
+</project>
