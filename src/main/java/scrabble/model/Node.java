@@ -1,11 +1,11 @@
 package scrabble.model;
 
-public class TrieNode {
-    TrieNode[] children;
-    boolean isLeaf;
+public class Node {
+    Node[] children;
+    boolean isWord;
 
-    public TrieNode() {
-        children = new TrieNode[26];
-        isLeaf = false;
+    public Node() {
+        children = new Node[26];
+        isWord = false;
     }
 }
