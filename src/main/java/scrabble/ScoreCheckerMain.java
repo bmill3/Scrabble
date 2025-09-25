@@ -2,6 +2,8 @@ package scrabble;
 
 import scrabble.model.Board;
 import scrabble.model.Dictionary;
+import scrabble.util.BoardParser;
+import scrabble.util.InputScanner;
 
 public class ScoreCheckerMain {
     public static void main(String[] args) {
@@ -10,6 +12,7 @@ public class ScoreCheckerMain {
         Dictionary dictionary = new Dictionary(filePath);
         dictionary.setWords();
 
-        Board board = new Board();
+        Board b = new Board(new BoardParser(InputScanner.getInstance()));
+        System.out.println(b);
     }
 }

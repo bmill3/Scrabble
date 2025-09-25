@@ -61,6 +61,7 @@ public final class InputScanner {
         return scanner.hasNext();
     }
 
+    public boolean hasNextLine() { return scanner.hasNextLine(); }
 
     public void close() {
         // intentionally empty to avoid closing System.in
