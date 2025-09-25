@@ -1,5 +1,6 @@
 package scrabble;
 
+import scrabble.model.Board;
 import scrabble.model.Dictionary;
 
 public class ScoreCheckerMain {
@@ -8,5 +9,10 @@ public class ScoreCheckerMain {
 
         Dictionary dictionary = new Dictionary(filePath);
         dictionary.setWords();
+
+        Board board = new Board();
+        board.readOriginalBoard();
+        board.initializeLogicGrid();
+
     }
 }
