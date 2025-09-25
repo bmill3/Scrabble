@@ -11,8 +11,5 @@ public class ScoreCheckerMain {
         dictionary.setWords();
 
         Board board = new Board();
-        board.readOriginalBoard();
-        board.initializeLogicGrid();
-
     }
 }
