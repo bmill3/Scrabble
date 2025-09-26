@@ -1,6 +1,8 @@
 package scrabble.service;
 
+import scrabble.model.Compatibility;
 import scrabble.model.Dictionary;
+import scrabble.util.GridFactory;
 import scrabble.viewmodel.common.ScoreReportViewModel;
 
 import java.util.List;
@@ -20,31 +22,46 @@ public final class ScoreCheckerService {
      * @param dictionary
      * @return
      */
-    public static ScoreReportViewModel evaluate(List<String[]> original, List<String[]> result, Dictionary dictionary) {
-        // TODO: call pure core functions. For now, a placeholder to keep wiring compiling
-
-        // detect empty play quickly
-        boolean anyNew = false;
-        int N = original.size();
-
-        outer:
-        for (int r = 0; r < N; r++) {
-            for (int c = 0; c < N; c++) {
-                String a = original.get(r)[c];
-                String b = result.get(r)[c];
-                boolean aIsLetter = a.length() == 1 && Character.isLetter(a.charAt(0));
-                boolean bIsLetter = b.length() == 1 && Character.isLetter(b.charAt(0));
-                if (aIsLetter && bIsLetter) { anyNew = true; break outer; }
-            }
-        }
-        if (!anyNew) {
-            return new ScoreReportViewModel(null, true, null, false, null);
+    public static ScoreReportViewModel evaluate(
+            List<String[]> original,
+            List<String[]> result,
+            Dictionary dictionary
+    )
+    {
+        // 1) compatibility
+        Compatibility.Result cmp = Compatibility.check(original, result);
+        if (!cmp.compatible()) {
+            return new ScoreReportViewModel(
+                    cmp.message(),
+                    false,
+                    null,
+                    false,
+                    null);
         }
 
-        // temporary until real implementation fills these
-        String placement = "play is <fill_info>";
+        // grids will be needed for legality/score next; built now for parity
+        var lettersA = GridFactory.buildLetters(original);
+        var lettersB = GridFactory.buildLetters(result);
+        var premiumsA = GridFactory.buildPremiumsFromOriginal(original);
+
+
+        // 2) delta / placement line
+        if (!Compatibility.hasDelta(original, result)) {
+            return new ScoreReportViewModel(
+                    null,
+                    true,
+                    null,
+                    false,
+                    null);
+        }
+        String placement = Compatibility.buildPlacementLine(original, result);
+
+        // 3) TODO: legality (stubbed false until implemented)
         boolean legal = false;
+
+        // 4) TODO: score (stubbed null until legal)
         Integer score = null;
+
         return new ScoreReportViewModel(null, false, placement, legal, score);
     }
 }
