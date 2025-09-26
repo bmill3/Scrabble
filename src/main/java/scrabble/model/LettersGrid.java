@@ -1,10 +1,10 @@
 package scrabble.model;
 
-public static final class LettersGrid implements Letters {
-    final int N;
-    final char[][] grid;
+public final class LettersGrid implements Letters {
+    public final int N;
+    public final char[][] grid;
 
-    LettersGrid(int N) {
+    public LettersGrid(int N) {
         this.N = N;
         this.grid = new char[N][N];
     }
