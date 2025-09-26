@@ -48,6 +48,9 @@ public class BoardParser {
         this.in = in;
     }
 
+    /** *IMPORTANT*: Should only be used in tests; provides workaround for mocking a singleton InputScanner. */
+    public BoardParser() { this.in = InputScanner.getInstance(); }
+
     /**
      * Returns an unmodifiable view of the parsed board rows.
      * <p>
