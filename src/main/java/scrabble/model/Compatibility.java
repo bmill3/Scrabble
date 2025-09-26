@@ -11,8 +11,14 @@ public final class Compatibility {
     public record Result(boolean compatible, String message) { }
 
     public static Result check(List<String[]> first, List<String[]> second) {
+        if (first.size() != second.size()) {
+            return new Result(false, "Incompatible boards: different sizes");
+        }
         int N = first.size();
         for (int r = 0; r < N; r++) {
+            if (first.get(r).length != second.get(r).length) {
+                return new Result(false, "Incompatible boards: different sizes");
+            }
             for (int c = 0; c < N; c++) {
                 String a = first.get(r)[c];
                 String b = second.get(r)[c];
@@ -71,10 +77,11 @@ public final class Compatibility {
                 String b = second.get(r)[c];
                 boolean aLet = BoardFormat.isLetterToken(a);
                 boolean bLet = BoardFormat.isLetterToken(b);
-                if (!aLet && !bLet) {
-                    char ch = Character.toLowerCase(b.charAt(1));
+                if (!aLet && bLet) {
                     if (!starter) sb.append(", ");
+                    char ch = Character.toLowerCase(b.charAt(1));
                     sb.append(ch).append(" at (").append(r).append(", ").append(c).append(")");
+                    starter = false;
                 }
             }
         }
