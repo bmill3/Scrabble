@@ -35,7 +35,7 @@ public class ScoreCheckerMain {
             List<String[]> result = p2.getAllRowsHavePairedStringElements();
 
             // print exactly like example
-            System.out.println("original board:f");
+            System.out.println("original board:");
             printGrid(original);
             System.out.println("result board:");
             printGrid(result);
@@ -67,7 +67,7 @@ public class ScoreCheckerMain {
     private static void printGrid(List<String[]> grid) {
         for (String[] row : grid) {
             for (int c = 0; c < row.length; c++) {
-                System.out.println(row[c]);
+                System.out.print(row[c]);
                 if (c < row.length - 1) System.out.print(" ");
             }
             System.out.println();
