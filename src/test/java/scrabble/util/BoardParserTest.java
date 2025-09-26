@@ -12,15 +12,23 @@ import java.util.Scanner;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.*;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.hamcrest.CoreMatchers.*;
 
-public class BoardParserTest {
+/**
+ * Unit tests for {@link BoardParser}.
+ * <p>
+ * These tests verify that valid boards are parsed into the correct token grids
+ * and that invalid inputs throw the expected exceptions.
+ */
+class BoardParserTest {
 
-    // --- Helpers ---
+    // ---------------------------------------------------------------------
+    // Helpers
+    // ---------------------------------------------------------------------
 
-    /** Turn the pretty-printed expected board into List<String[]> rows by splitting on spaces. */
+    /** Convert a pretty-printed expected board into row arrays by splitting on spaces. */
     private static List<String[]> expectedRows(String grid) {
         return grid.lines()
                 .map(String::trim)
@@ -29,9 +37,20 @@ public class BoardParserTest {
                 .collect(Collectors.toList());
     }
 
-    /** Provide (name, givenBoardText, expectedRows) for the param test. */
+    /** Create a mocked {@link InputScanner} that reads from the given string. */
+    private static InputScanner mockInputFrom(String content, MockedStatic<InputScanner> mockedStatic) {
+        InputScanner mockIn = mock(InputScanner.class);
+        mockedStatic.when(InputScanner::getInstance).thenReturn(mockIn);
+
+        Scanner backing = new Scanner(content);
+        when(mockIn.hasNextLine()).thenAnswer(__ -> backing.hasNextLine());
+        when(mockIn.nextLine()).thenAnswer(__ -> backing.nextLine());
+
+        return mockIn;
+    }
+
+    /** Provides (name, inputBoardText, expectedGrid) for parameterized tests. */
     private static Stream<Arguments> expectedOutputBoards() {
-        // small_board
         String givenSmallBoard = """
                 7
                 3. .. .. 2. .. .. 3.
@@ -41,7 +60,6 @@ public class BoardParserTest {
                 .. .. .2 .. .2 .. ..
                 .. .3 .. .. .. .3 ..
                 3. .. .. 2. .. .. 3.
-                
                 """;
         String expectedSmallBoard = """
                 3. .. .. 2. .. .. 3.
@@ -53,8 +71,7 @@ public class BoardParserTest {
                 3. .. .. 2. .. .. 3.
                 """;
 
-        // scrabble_board
-        String givenScrabbleBoard = """
+        String givenScrabbleBoard = """ 
                 15
                 3. .. .. .2 .. .. .. 3. .. .. .. .2 .. .. 3.
                 .. 2. .. .. .. .3 .. .. .. .3 .. .. .. 2. ..
@@ -71,7 +88,6 @@ public class BoardParserTest {
                 .. .. 2. .. .. .. .2 .. .2 .. .. .. 2. .. ..
                 .. 2. .. .. .. .3 .. .. .. .3 .. .. .. 2. ..
                 3. .. .. .2 .. .. .. 3. .. .. .. .2 .. .. 3.
-                
                 """;
         String expectedScrabbleBoard = """
                 3. .. .. .2 .. .. .. 3. .. .. .. .2 .. .. 3.
@@ -91,7 +107,6 @@ public class BoardParserTest {
                 3. .. .. .2 .. .. .. 3. .. .. .. .2 .. .. 3.
                 """;
 
-        // superscrabble_board
         String givenSuperscrabbleBoard = """
                 21
                 4. .. .. .2 .. .. .. 3. .. .. .2 .. .. 3. .. .. .. .2 .. .. 4.
@@ -115,7 +130,6 @@ public class BoardParserTest {
                 .. .. 2. .. .. .4 .. .. .. 2. .. 2. .. .. .. .4 .. .. 2. .. ..
                 .. 2. .. .. .3 .. .. .. 2. .. .. .. 2. .. .. .. .3 .. .. 2. ..
                 4. .. .. .2 .. .. .. 3. .. .. .2 .. .. 3. .. .. .. .2 .. .. 4.
-                
                 """;
         String expectedSuperscrabbleBoard = """
                 4. .. .. .2 .. .. .. 3. .. .. .2 .. .. 3. .. .. .. .2 .. .. 4.
@@ -148,38 +162,30 @@ public class BoardParserTest {
         );
     }
 
-    // --- Happy Path ---
+    // ---------------------------------------------------------------------
+    // Happy Path Tests
+    // ---------------------------------------------------------------------
 
     @ParameterizedTest(name = "Parses {0}")
     @MethodSource("expectedOutputBoards")
     void parseBoard_ValidInput_ReturnsCorrectGrid(String name, String boardContent, List<String[]> expected) {
-        //Arrange
-        InputScanner mockInputScanner = mock(InputScanner.class);
-
         try (MockedStatic<InputScanner> mockedStatic = mockStatic(InputScanner.class)) {
-            mockedStatic.when(InputScanner::getInstance).thenReturn(mockInputScanner);
+            mockInputFrom(boardContent, mockedStatic);
 
-            Scanner backing = new Scanner(boardContent);
-            when(mockInputScanner.hasNextLine()).thenAnswer(m -> backing.hasNextLine());
-            when(mockInputScanner.nextLine()).thenAnswer(m -> backing.nextLine());
-
-            BoardParser parser = new BoardParser(); // uses InputScanner.getInstance()
-
-            // Act
+            BoardParser parser = new BoardParser();
             parser.setInitialBoardConfig();
             parser.setAllRowsHavePairedStringElements();
+
             List<String[]> actual = parser.getAllRowsHavePairedStringElements();
-
-            // Assert
-            // correct number of rows
-            // correct number of columns
-            //
-            assertEquals(expected);
-
+            for (int i = 0; i < expected.size(); i++) {
+                assertArrayEquals(actual.get(i), expected.get(i));
+            }
         }
     }
 
-    // --- Error Handling ---
+    // ---------------------------------------------------------------------
+    // Error Handling Tests
+    // ---------------------------------------------------------------------
 
     @Test
     @DisplayName("Throws IllegalArgumentException for invalid size line")
@@ -191,14 +197,8 @@ public class BoardParserTest {
                 .. .. .2
                 """;
 
-        InputScanner mockInputScanner = mock(InputScanner.class);
         try (MockedStatic<InputScanner> mockedStatic = mockStatic(InputScanner.class)) {
-            mockedStatic.when(InputScanner::getInstance).thenReturn(mockInputScanner);
-
-            Scanner backing = new Scanner(bad);
-            when(mockInputScanner.hasNextLine()).thenAnswer(__ -> backing.hasNextLine());
-            when(mockInputScanner.nextLine()).thenAnswer(__ -> backing.nextLine());
-
+            mockInputFrom(bad, mockedStatic);
             BoardParser parser = new BoardParser();
             assertThrows(IllegalArgumentException.class, parser::setInitialBoardConfig);
         }
@@ -207,7 +207,6 @@ public class BoardParserTest {
     @Test
     @DisplayName("Throws IllegalArgumentException for insufficient rows")
     void parseBoard_InsufficientRows_ThrowsException() {
-        // Declares 4 rows but only provides 3.
         String insufficient = """
                 4
                 3. .. .. 2.
@@ -215,14 +214,8 @@ public class BoardParserTest {
                 .. .. .2 ..
                 """;
 
-        InputScanner mockInputScanner = mock(InputScanner.class);
         try (MockedStatic<InputScanner> mockedStatic = mockStatic(InputScanner.class)) {
-            mockedStatic.when(InputScanner::getInstance).thenReturn(mockInputScanner);
-
-            Scanner backing = new Scanner(insufficient);
-            when(mockInputScanner.hasNextLine()).thenAnswer(__ -> backing.hasNextLine());
-            when(mockInputScanner.nextLine()).thenAnswer(__ -> backing.nextLine());
-
+            mockInputFrom(insufficient, mockedStatic);
             BoardParser parser = new BoardParser();
             assertThrows(IllegalArgumentException.class, parser::setInitialBoardConfig);
         }
@@ -231,22 +224,15 @@ public class BoardParserTest {
     @Test
     @DisplayName("Throws IllegalArgumentException for incorrect number of tokens per row")
     void parseBoard_InvalidTokens_ThrowsException() {
-        // N=3 but a row is missing one separator (so only 2 tokens parsed).
         String badRow = """
                 3
                 3. .. ..      // ok
-                .. .3..       // <- missing space between ".3" and ".." => will parse ".3", "."
+                .. .3..       // missing space causes wrong token count
                 2. .. ..      // ok
                 """;
 
-        InputScanner mockInputScanner = mock(InputScanner.class);
         try (MockedStatic<InputScanner> mockedStatic = mockStatic(InputScanner.class)) {
-            mockedStatic.when(InputScanner::getInstance).thenReturn(mockInputScanner);
-
-            Scanner backing = new Scanner(badRow);
-            when(mockInputScanner.hasNextLine()).thenAnswer(__ -> backing.hasNextLine());
-            when(mockInputScanner.nextLine()).thenAnswer(__ -> backing.nextLine());
-
+            mockInputFrom(badRow, mockedStatic);
             BoardParser parser = new BoardParser();
             parser.setInitialBoardConfig();
             assertThrows(IllegalArgumentException.class, parser::setAllRowsHavePairedStringElements);
