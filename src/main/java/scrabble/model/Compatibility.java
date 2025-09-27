@@ -116,7 +116,7 @@ public final class Compatibility {
      *         {@code "play is"} followed by nothing if none were added.
      */
     public static String buildPlacementLine(List<String[]> first, List<String[]> second) {
-        StringBuilder sb = new StringBuilder("play is");
+        StringBuilder sb = new StringBuilder("play is ");
         boolean starter = true;
         int N = first.size();
         for (int r = 0; r < N; r++) {
