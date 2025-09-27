@@ -4,12 +4,45 @@ import scrabble.util.BoardFormat;
 
 import java.util.List;
 
-/** Pure checks for `a` vs `b` token-level compatibility and delta extraction. */
+/**
+ * Utility class for verifying board compatibility and extracting deltas
+ * between two board states at the token level.
+ * <p>
+ * A "token" is the two-character string representing either:
+ * <ul>
+ *   <li>a premium square (word/letter multiplier), or</li>
+ *   <li>a letter tile placement.</li>
+ * </ul>
+ * <p>
+ * This class is stateless and provides only pure checks. It cannot be instantiated.
+ */
 public final class Compatibility {
     private Compatibility() {}
 
+    /**
+     * Immutable result type for compatibility checks.
+     *
+     * @param compatible {@code true} if the boards are compatible, otherwise {@code false}.
+     * @param message explanation string if incompatible, or {@code null} if compatible.
+     */
     public record Result(boolean compatible, String message) { }
 
+    /**
+     * Compares two board states for compatibility at every cell.
+     * <p>
+     * Compatibility rules:
+     * <ul>
+     *   <li>Boards must have the same dimensions.</li>
+     *   <li>Premium squares may not differ if both are premiums.</li>
+     *   <li>Tiles may not be removed.</li>
+     *   <li>Tiles may not be altered (letter must remain the same).</li>
+     * </ul>
+     *
+     * @param first the baseline board state.
+     * @param second the board state to compare against.
+     * @return a {@link Result} indicating whether the boards are compatible and,
+     *         if not, the reason for incompatibility.
+     */
     public static Result check(List<String[]> first, List<String[]> second) {
         if (first.size() != second.size()) {
             return new Result(false, "Incompatible boards: different sizes");
@@ -40,7 +73,7 @@ public final class Compatibility {
                 }
 
                 // tile changed
-                if (aLet && bLet && a.charAt(1) != b.charAt(1)) {
+                if ((aLet && bLet) && (a.charAt(1) != b.charAt(1))) {
                     return new Result(false, String.format(
                             "Incompatible boards: tile changed at (%d, %d)", r, c));
                 }
@@ -50,10 +83,13 @@ public final class Compatibility {
     }
 
     /**
-     * True if second has at least one new letter where first had no letter.
-     * @param first item to compare.
-     * @param second second item to compare.
-     * @return true if second has at least one new letter where first had no letter.
+     * Determines whether the second board has at least one new tile
+     * in a location where the first board had no tile.
+     *
+     * @param first the baseline board state.
+     * @param second the board state to compare against.
+     * @return {@code true} if {@code second} contains at least one newly placed tile,
+     *         otherwise {@code false}.
      */
     public static boolean hasDelta(List<String[]> first, List<String[]> second) {
         int N = first.size();
@@ -67,6 +103,18 @@ public final class Compatibility {
         return false;
     }
 
+    /**
+     * Builds a human-readable placement line that describes the tiles
+     * newly added in the second board relative to the first.
+     * <p>
+     * Each new tile is reported in the form:
+     * {@code "<letter> at (row, col)"}.
+     *
+     * @param first the baseline board state.
+     * @param second the board state with new placements.
+     * @return a string describing all new placements, or
+     *         {@code "play is"} followed by nothing if none were added.
+     */
     public static String buildPlacementLine(List<String[]> first, List<String[]> second) {
         StringBuilder sb = new StringBuilder("play is");
         boolean starter = true;
