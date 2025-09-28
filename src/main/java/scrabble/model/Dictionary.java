@@ -14,6 +14,10 @@ public class Dictionary {
         this.filePath = filePath;
     }
 
+    public boolean containsWord(String word) {
+        return words.contains(word);
+    }
+
     public void setWords() {
         try (BufferedReader reader = new BufferedReader(new FileReader(filePath))) {
             String line;
