@@ -55,14 +55,14 @@ public class ScoreCheckerMain {
                 continue;
             }
 
-                System.out.println(r.placementLine());
-                System.out.println(r.legal() ? "play is legal" : "play is not legal");
-                if (Boolean.TRUE.equals(r.legal()) && r.score() != null) {
-                    System.out.println("score is " + r.score());
-                }
-                System.out.println();
+            System.out.println(r.placementLine());
+            System.out.println(r.legal() ? "play is legal" : "play is not legal");
+            if (r.legal() && r.score() != null) {
+                System.out.println("score is " + r.score());
             }
+            System.out.println();
         }
+    }
 
     private static void printGrid(List<String[]> grid) {
         for (String[] row : grid) {
