@@ -144,7 +144,7 @@ public class BoardParser {
      * Pattern: indices {@code 0-1} → token, skip index {@code 2}; indices {@code 3-4} → token,
      * skip index {@code 5}; and so on.
      * <p>
-     * Example: {@code "ABxCDyEF"} ⇒ {@code ["AB", "CD", "EF"]} (skips 'x' and 'y').
+     * Example: {@code "ABxCDyEF"} ⇒ {@code ["AB", "CD", "EF"]} (skips 'x' and 'col').
      *
      * @param row input line; if {@code null}, returns an empty list
      * @return list of 2-character tokens extracted by the take-two/skip-one rule

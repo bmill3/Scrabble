@@ -19,7 +19,7 @@ import static org.hamcrest.CoreMatchers.*;
 /**
  * Unit tests for {@link BoardParser}.
  * <p>
- * These tests verify that valid boards are parsed into the correct token grids
+ * These tests verify that isValid boards are parsed into the correct token grids
  * and that invalid inputs throw the expected exceptions.
  */
 class BoardParserTest {
