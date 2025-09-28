@@ -145,7 +145,7 @@ commitBtn.disableProperty().bind(vm.canCommitProperty().not());
 
 ## Minimal Interfaces
 ```java
-// scrabble.model.GameService
+// scrabble.service.GameService
 GameState startNewGame(long seed);
 GameState getState();
 
