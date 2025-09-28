@@ -1,7 +1,6 @@
 package scrabble.service;
 
-import scrabble.model.Compatibility;
-import scrabble.model.Dictionary;
+import scrabble.model.*;
 import scrabble.util.GridFactory;
 import scrabble.viewmodel.common.ScoreReportViewModel;
 
@@ -40,10 +39,9 @@ public final class ScoreCheckerService {
         }
 
         // grids will be needed for legality/score next; built now for parity
-        var lettersA = GridFactory.buildLetters(original);
-        var lettersB = GridFactory.buildLetters(result);
-        var premiumsA = GridFactory.buildPremiumsFromOriginal(original);
-
+        LettersGrid lettersA = GridFactory.buildLetters(original);
+        LettersGrid lettersB = GridFactory.buildLetters(result);
+        PremiumGrid premiumsA = GridFactory.buildPremiumsFromOriginal(original);
 
         // 2) delta / placement line
         if (!Compatibility.hasDelta(original, result)) {
@@ -54,14 +52,28 @@ public final class ScoreCheckerService {
                     false,
                     null);
         }
-        String placement = Compatibility.buildPlacementLine(original, result);
 
-        // 3) TODO: legality (stubbed false until implemented)
-        boolean legal = false;
+        String placementLine = Compatibility.buildPlacementLine(original, result);
+        MoveValidator.Result moveValidatorResult =  MoveValidator.validate(lettersA, lettersB, dictionary);
 
-        // 4) TODO: score (stubbed null until legal)
-        Integer score = null;
+        // 3) legal move
+        if (!moveValidatorResult.isValid()) {
+            return new ScoreReportViewModel(
+                    moveValidatorResult.msg(),
+                    false,
+                    placementLine,
+                    false,
+                    null
+            );
+        }
 
-        return new ScoreReportViewModel(null, false, placement, legal, score);
+        return new ScoreReportViewModel(null, false, "stub", true, 100000000);
+//        // TODO: legality (stubbed false until implemented)
+//        boolean legal = moveValidatorResult.isValid();
+//
+//        // 4) TODO: score (stubbed null until legal)
+//        Integer score = null;
+//
+//        return new ScoreReportViewModel(null, false, placementLine, legal, score);
     }
 }
