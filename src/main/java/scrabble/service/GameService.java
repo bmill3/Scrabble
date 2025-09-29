@@ -1,4 +1,4 @@
-package scrabble.model;
+package scrabble.service;
 
 /** Facade/Orchestrator API */
 public class GameService {
