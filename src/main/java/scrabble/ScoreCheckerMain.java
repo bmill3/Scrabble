@@ -7,7 +7,7 @@ import scrabble.viewmodel.scorechecker.ScoreCheckerViewModel;
 
 public class ScoreCheckerMain {
     public static void main(String[] args) {
-        String filePath = args[0];
+        String filePath = "dictionaries_and_examples/" + args[0];
 
         Dictionary dictionary = new Dictionary(filePath);
         dictionary.setWords();
