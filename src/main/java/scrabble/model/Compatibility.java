@@ -92,6 +92,7 @@ public final class Compatibility {
      *         otherwise {@code false}.
      */
     public static boolean hasDelta(List<String[]> first, List<String[]> second) {
+        // TODO: check for blank first grid. If so, second has to have two new moves. Then after there's at least two tiles in the board, a delta can be considered to be one new tile in addition to the pre existing tiles.
         int N = first.size();
         for (int r = 0; r < N; r++) {
             for (int c = 0; c < N; c++) {
