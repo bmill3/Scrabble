@@ -1,48 +1,123 @@
 package scrabble.model;
 
-import scrabble.model.dto.Coord;
-
-import java.util.ArrayList;
-import java.util.List;
+import scrabble.model.dto.Orientation;
 
 /**
- * Goal: Add pure helper to return the delta cells in order and with their orientation.
- * */
+ * Validates Scrabble moves by combining low-level facts from {@link BoardScan}
+ * with game rules and dictionary checks.
+ *
+ * <p>Responsibilities:
+ * <ul>
+ *   <li>Verify shape rules: at least one tile, in a single line, contiguous.</li>
+ *   <li>Handle first move vs. subsequent moves (center coverage / adjacency).</li>
+ *   <li>Extract the primary word and all cross words formed by the placement.</li>
+ *   <li>Check all words against the dictionary.</li>
+ *   <li>Return a {@link Result} describing success or failure with reason text.</li>
+ * </ul>
+ *
+ * <p>MoveValidator itself is stateless and purely functional: all
+ * methods are static and operate only on their inputs.
+ */
 public final class MoveValidator {
     private MoveValidator() { }
 
-    public record Result(boolean isValid, String msg) { }
+    /**
+     * A verdict returned by {@link MoveValidator#validate}.
+     *
+     * @param isValid true if the move is legal according to Scrabble rules
+     * @param reason  explanation for invalid moves (null when {@code isValid} is true)
+     */
+    public record Result(boolean isValid, String reason) { }
 
+    /**
+     * Validates a proposed board state transition from {@code original} to {@code result}.
+     *
+     * @param original   board before the move
+     * @param result     board after the move
+     * @param dictionary word dictionary to check validity against
+     * @return a {@link Result} describing whether the move is valid, and if not, why
+     */
     public static Result validate(LettersGrid original, LettersGrid result, Dictionary dictionary) {
-        boolean isValid;
-        boolean emptyPlay;
-        String placementLine;
-        boolean legal;
+        BoardScan scan = new BoardScan(original, result);
+        var delta = scan.collectDeltaCoords();
 
-        if (secondBoardHasAtLeastTwoNewTilesPlaced(original, result)
-                && hasTilePlacedOnCenterStar(result)
-                && tilesPlacedCreatedNewValidWord(original, result, dictionary)
-        ) {
-            return new Result(true, null);
+        // 1) must place at least one tile
+        if (delta.isEmpty()) {
+            return new Result(false, "play is empty");
         }
-        return new Result(false, "stubbed Result, still need to implement!");
+
+        // 2) tiles must be in a single row or a single column (or SINGLE for one tile)
+        Orientation o = scan.orientationOf(delta);
+        if (o == Orientation.INVALID) {
+            return new Result(false, "tiles must lie in one row or one column");
+        }
+
+        // 3) span must be contiguous on the result board (no holes)
+        if (!scan.isContiguousOnResult(delta)) {
+            return new Result(false, "tiles must be contiguous (no gaps)");
+        }
+
+        // 4) first move vs subsequent moves
+        boolean firstMove = !boardContainsAtLeastOneTile(original);
+        if (firstMove) {
+            // first move: center must be covered AND at least 2 tiles placed
+            if (!hasTilePlacedOnCenterStar(result)) {
+                return new Result(false, "first move must cover the center");
+            }
+            if (delta.size() < 2) {
+                return new Result(false, "first move must place at least two tiles");
+            }
+        } else {
+            // subsequent move: must connect to existing tiles
+            if (!scan.touchesExisting(delta)) {
+                return new Result(false, "placement must connect to existing tiles");
+            }
+        }
+
+        // 5) dictionary checks
+        String primary = scan.primaryWordForDelta(delta);
+        if (primary.length() < 2) {
+            return new Result(false, "primary word must be length ≥ 2");
+        }
+        if (!dictionary.containsWord(primary)) {
+            return new Result(false, "invalid word: " + primary);
+        }
+
+        for (String w : scan.crossWordsForDelta(delta)) {
+            if (!dictionary.containsWord(w)) {
+                return new Result(false, "invalid cross word: " + w);
+            }
+        }
+
+        // all checks passed
+        return new Result(true, null);
     }
 
-    // 1)
-    public static boolean secondBoardHasAtLeastTwoNewTilesPlaced(LettersGrid original, LettersGrid result) {
-        int count = 0;
-        for (int r = 0; r < result.N; r++) {
-            for (int c = 0; c < result.N; c++) {
-                if (original.grid[r][c] != result.grid[r][c]) {
-                    count++;
-                    if (count == 2) return true;
-                }
+    // ---------------------------------------------------------------------
+    // Private helpers
+    // ---------------------------------------------------------------------
+
+    /**
+     * Returns true if the original board has one or more tiles placed anywhere.
+     *
+     * @param original the pre-move board
+     * @return true if at least one non-empty cell exists
+     */
+    private static boolean boardContainsAtLeastOneTile(LettersGrid original) {
+        for (int r = 0; r < original.N; r++) {
+            for (int c = 0; c < original.N; c++) {
+                if (original.has(r, c)) return true;
             }
         }
         return false;
     }
 
-    // 2)
+    /**
+     * Returns true if the result board has a tile placed on the center star.
+     *
+     * @param grid the board after the move
+     * @return true if the center square is occupied
+     */
     private static boolean hasTilePlacedOnCenterStar(LettersGrid grid) {
         int[] coord =  centerOfBoardCoordinates(grid);
         int x = coord[0];
@@ -50,96 +125,21 @@ public final class MoveValidator {
         return grid.has(x, y);
     }
 
-    // 3)
-    public static boolean tilesPlacedCreatedNewValidWord(LettersGrid original, LettersGrid result, Dictionary dictionary) {
-        // 1) get coordinates of new tiles between original and result
-        List<Coord> originalPlacedTiles = getTilesOnGrid(original);
-        List<Coord> resultPlacedTiles = getTilesOnGrid(result);
-
-        // 2) get a list of coordinates where teh new tiles were seen (delta between original and result)
-        List<Coord> newPlacedTiles = getCoordsForNewTilesOnGrid(originalPlacedTiles, resultPlacedTiles);
-
-        // 3) compose the chars at the coordinates into a string
-        String newProposedWord = combineCoordsRendersProposedWord(newPlacedTiles, result);
-
-        // 4) see if the composed string is within the dictionary.
-        return dictionary.containsWord(newProposedWord);
-    }
-
-    public static String combineCoordsRendersProposedWord(List<Coord> newPlacedTiles, LettersGrid result) {
-        Coord first = newPlacedTiles.getFirst();
-        Coord second = newPlacedTiles.get(1);
-        int row1 = first.row();
-        int row2 = second.row();
-        int col1 = first.col();
-        int col2 = second.col();
-
-        // loop invariant termination cases
-        int lastColumn = newPlacedTiles.getLast().col();
-        int lastRow = newPlacedTiles.getLast().row();
-
-        StringBuilder sb = new StringBuilder();
-
-        // reads top to bottom
-        if ((row2 > row1) && (col1 == col2)) {
-            for (int r = row1; r < newPlacedTiles.size(); r++) {
-                sb.append(result.grid[r][col1]); // col1 or col2, doesn't matter here. within this if statement, both are equivalent and should always be equivalent.
-            }
-        }
-
-        // reads left to right
-        if ((col2 > col1) && (row1 == row2)) {
-            for (int c = col1; c <= lastColumn; c++) {
-                sb.append(result.grid[row1][c]);
-            }
-
-        }
-        return sb.toString();
-    }
-
-    public static List<Coord> getTilesOnGrid(LettersGrid g) {
-        List<Coord> tilesOnBoard = new ArrayList<>();
-        for (int r = 0; r < g.N; r++) {
-            for (int c = 0; c < g.N; c++) {
-                if (g.grid[r][c] != 0) {
-                    tilesOnBoard.add(new Coord(r, c));
-                }
-            }
-        }
-        return tilesOnBoard;
-    }
-
-    /** Note: should always return a list of coordinates.size() >= 2, otherwise the resulting board should be invalid. */
-    public static List<Coord> getCoordsForNewTilesOnGrid(List<Coord> originalTiles, List<Coord> resultTiles) {
-        List<Coord> newTilesOnGrid = new ArrayList<>();
-        // assumes that resultTiles.size() will always be larger than originalTiles.size()
-        for (Coord resultTile : resultTiles) {
-            if (!originalTiles.contains(resultTile)) {
-                newTilesOnGrid.add(resultTile);
-            }
-        }
-        return newTilesOnGrid;
-    }
-
+    /**
+     * Computes the center square for supported board sizes.
+     *
+     * @param grid the board whose size determines the center
+     * @return {row, col} of the center square
+     * @throws IllegalStateException if board size is unexpected
+     */
     private static int[] centerOfBoardCoordinates(LettersGrid grid) {
         int [] coordinates = new int [2];
         switch (grid.N) {
-            case 7 -> {
-                coordinates[0] = 3;
-                coordinates[1] = 3;
-            }
-            case 15 -> {
-                coordinates[0] = 7;
-                coordinates[1] = 7;
-            }
-            case 21 -> {
-                coordinates[0] = 10;
-                coordinates[1] = 10;
-            }
+            case 7 -> { coordinates[0] = 3; coordinates[1] = 3; }
+            case 15 -> { coordinates[0] = 7; coordinates[1] = 7; }
+            case 21 -> { coordinates[0] = 10; coordinates[1] = 10; }
             default -> throw new IllegalStateException("Unexpected value: " + grid.N);
         }
         return coordinates;
     }
-
 }
-
