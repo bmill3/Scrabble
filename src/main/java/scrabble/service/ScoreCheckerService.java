@@ -54,12 +54,12 @@ public final class ScoreCheckerService {
         }
 
         String placementLine = Compatibility.buildPlacementLine(original, result);
-        MoveValidator.Result moveValidatorResult =  MoveValidator.validate(lettersA, lettersB, dictionary);
+        MoveValidator.ValidationResult mvr =  MoveValidator.validate(lettersA, lettersB, dictionary);
 
         // 3) legal move
-        if (!moveValidatorResult.isValid()) {
+        if (!mvr.isValid()) {
             return new ScoreReportViewModel(
-                    moveValidatorResult.msg(),
+                    mvr.reason(),
                     false,
                     placementLine,
                     false,
@@ -67,9 +67,9 @@ public final class ScoreCheckerService {
             );
         }
 
-        return new ScoreReportViewModel(null, false, "stub", true, 100000000);
-//        // TODO: legality (stubbed false until implemented)
-//        boolean legal = moveValidatorResult.isValid();
+        // if no branch statements execute, ScoreReportViewModel assumes the following:
+        return new ScoreReportViewModel(null, false, placementLine, true, -1);
+
 //
 //        // 4) TODO: score (stubbed null until legal)
 //        Integer score = null;
