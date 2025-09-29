@@ -40,6 +40,9 @@ public final class ConsoleScoreCheckerView {
             ScoreReportViewModel r = vm.evaluate(original, result);
 
             if (r.incompatibilityLine() != null) {
+                if (r.placementLine() != null) {
+                    System.out.println(r.placementLine());
+                }
                 System.out.println(r.incompatibilityLine());
                 System.out.println();
                 continue;

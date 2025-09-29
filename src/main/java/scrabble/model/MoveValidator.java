@@ -19,6 +19,7 @@ import scrabble.model.dto.Orientation;
  * methods are static and operate only on their inputs.
  */
 public final class MoveValidator {
+    private static final String ILLEGAL_PLAY_MESSAGE = "play is not legal";
     private MoveValidator() { }
 
     /**
@@ -43,18 +44,18 @@ public final class MoveValidator {
 
         // 1) must place at least one tile
         if (delta.isEmpty()) {
-            return new ValidationResult(false, "play is empty");
+            return new ValidationResult(false, ILLEGAL_PLAY_MESSAGE);
         }
 
         // 2) tiles must be in a single row or a single column (or SINGLE for one tile)
         Orientation o = scan.orientationOf(delta);
         if (o == Orientation.INVALID) {
-            return new ValidationResult(false, "tiles must lie in one row or one column");
+            return new ValidationResult(false, ILLEGAL_PLAY_MESSAGE);
         }
 
         // 3) span must be contiguous on the result board (no holes)
         if (!scan.isContiguousOnResult(delta)) {
-            return new ValidationResult(false, "tiles must be contiguous (no gaps)");
+            return new ValidationResult(false, ILLEGAL_PLAY_MESSAGE);
         }
 
         // 4) first move vs subsequent moves
@@ -62,30 +63,30 @@ public final class MoveValidator {
         if (firstMove) {
             // first move: center must be covered AND at least 2 tiles placed
             if (!hasTilePlacedOnCenterStar(result)) {
-                return new ValidationResult(false, "first move must cover the center");
+                return new ValidationResult(false, ILLEGAL_PLAY_MESSAGE);
             }
             if (delta.size() < 2) {
-                return new ValidationResult(false, "first move must place at least two tiles");
+                return new ValidationResult(false, ILLEGAL_PLAY_MESSAGE);
             }
         } else {
             // subsequent move: must connect to existing tiles
             if (!scan.touchesExisting(delta)) {
-                return new ValidationResult(false, "placement must connect to existing tiles");
+                return new ValidationResult(false, ILLEGAL_PLAY_MESSAGE);
             }
         }
 
         // 5) dictionary checks
         String primary = scan.primaryWordForDelta(delta);
         if (primary.length() < 2) {
-            return new ValidationResult(false, "primary word must be length ≥ 2");
+            return new ValidationResult(false, ILLEGAL_PLAY_MESSAGE);
         }
         if (!dictionary.containsWord(primary)) {
-            return new ValidationResult(false, "invalid word: " + primary);
+            return new ValidationResult(false, ILLEGAL_PLAY_MESSAGE);
         }
 
         for (String w : scan.crossWordsForDelta(delta)) {
             if (!dictionary.containsWord(w)) {
-                return new ValidationResult(false, "invalid cross word: " + w);
+                return new ValidationResult(false, ILLEGAL_PLAY_MESSAGE);
             }
         }
 
