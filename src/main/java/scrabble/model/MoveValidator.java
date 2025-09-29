@@ -12,7 +12,7 @@ import scrabble.model.dto.Orientation;
  *   <li>Handle first move vs. subsequent moves (center coverage / adjacency).</li>
  *   <li>Extract the primary word and all cross words formed by the placement.</li>
  *   <li>Check all words against the dictionary.</li>
- *   <li>Return a {@link Result} describing success or failure with reason text.</li>
+ *   <li>Return a {@link ValidationResult} describing success or failure with reason text.</li>
  * </ul>
  *
  * <p>MoveValidator itself is stateless and purely functional: all
@@ -27,7 +27,7 @@ public final class MoveValidator {
      * @param isValid true if the move is legal according to Scrabble rules
      * @param reason  explanation for invalid moves (null when {@code isValid} is true)
      */
-    public record Result(boolean isValid, String reason) { }
+    public record ValidationResult(boolean isValid, String reason) { }
 
     /**
      * Validates a proposed board state transition from {@code original} to {@code result}.
@@ -35,26 +35,26 @@ public final class MoveValidator {
      * @param original   board before the move
      * @param result     board after the move
      * @param dictionary word dictionary to check validity against
-     * @return a {@link Result} describing whether the move is valid, and if not, why
+     * @return a {@link ValidationResult} describing whether the move is valid, and if not, why
      */
-    public static Result validate(LettersGrid original, LettersGrid result, Dictionary dictionary) {
+    public static ValidationResult validate(LettersGrid original, LettersGrid result, Dictionary dictionary) {
         BoardScan scan = new BoardScan(original, result);
         var delta = scan.collectDeltaCoords();
 
         // 1) must place at least one tile
         if (delta.isEmpty()) {
-            return new Result(false, "play is empty");
+            return new ValidationResult(false, "play is empty");
         }
 
         // 2) tiles must be in a single row or a single column (or SINGLE for one tile)
         Orientation o = scan.orientationOf(delta);
         if (o == Orientation.INVALID) {
-            return new Result(false, "tiles must lie in one row or one column");
+            return new ValidationResult(false, "tiles must lie in one row or one column");
         }
 
         // 3) span must be contiguous on the result board (no holes)
         if (!scan.isContiguousOnResult(delta)) {
-            return new Result(false, "tiles must be contiguous (no gaps)");
+            return new ValidationResult(false, "tiles must be contiguous (no gaps)");
         }
 
         // 4) first move vs subsequent moves
@@ -62,35 +62,35 @@ public final class MoveValidator {
         if (firstMove) {
             // first move: center must be covered AND at least 2 tiles placed
             if (!hasTilePlacedOnCenterStar(result)) {
-                return new Result(false, "first move must cover the center");
+                return new ValidationResult(false, "first move must cover the center");
             }
             if (delta.size() < 2) {
-                return new Result(false, "first move must place at least two tiles");
+                return new ValidationResult(false, "first move must place at least two tiles");
             }
         } else {
             // subsequent move: must connect to existing tiles
             if (!scan.touchesExisting(delta)) {
-                return new Result(false, "placement must connect to existing tiles");
+                return new ValidationResult(false, "placement must connect to existing tiles");
             }
         }
 
         // 5) dictionary checks
         String primary = scan.primaryWordForDelta(delta);
         if (primary.length() < 2) {
-            return new Result(false, "primary word must be length ≥ 2");
+            return new ValidationResult(false, "primary word must be length ≥ 2");
         }
         if (!dictionary.containsWord(primary)) {
-            return new Result(false, "invalid word: " + primary);
+            return new ValidationResult(false, "invalid word: " + primary);
         }
 
         for (String w : scan.crossWordsForDelta(delta)) {
             if (!dictionary.containsWord(w)) {
-                return new Result(false, "invalid cross word: " + w);
+                return new ValidationResult(false, "invalid cross word: " + w);
             }
         }
 
         // all checks passed
-        return new Result(true, null);
+        return new ValidationResult(true, null);
     }
 
     // ---------------------------------------------------------------------
