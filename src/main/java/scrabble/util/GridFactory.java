@@ -1,9 +1,11 @@
 package scrabble.util;
 
 import scrabble.model.*;
+import scrabble.model.dto.Tile;
 
 import static scrabble.util.BoardFormat.*;
 
+import java.io.IOException;
 import java.util.List;
 
 /**
@@ -11,7 +13,7 @@ import java.util.List;
  * <p>
  * Provides static methods to derive:
  * <ul>
- *   <li>{@link LettersGrid} – the grid of placed tiles (letters only).</li>
+ *   <li>{@link TileGrid} – the grid of placed tiles (letters only).</li>
  *   <li>{@link PremiumGrid} – the grid of word/letter multipliers
  *       (premiums, taken from the original board definition).</li>
  * </ul>
@@ -30,24 +32,50 @@ public class GridFactory {
      *
      * @param rows the tokenized board state, where each row is a
      *             {@code String[]} of cell tokens.
-     * @return a {@link LettersGrid} with non-empty cells filled with letters,
+     * @return a {@link TileGrid} with non-empty cells filled with letters,
      *         and empty cells filled with {@code 0}.
      */
-    public static LettersGrid buildLetters(List<String[]> rows) {
-        int N = rows.size();
-        LettersGrid g = new LettersGrid(N);
-        for (int r = 0; r < N; r++) {
+//    public static TileGrid buildLetters(List<String[]> rows) {
+//        int N = rows.size();
+//        TileGrid g = new TileGrid(N, rows.size());
+//        for (int r = 0; r < N; r++) {
+//            String[] row = rows.get(r);
+//            for (int c = 0; c < N; c++) {
+//                String token = row[c];
+//                if (isLetterToken(token)) {
+//                    g.getTile(r, c).letter() = letterOf(token);
+//                } else {
+//                    g.grid[r][c] = 0;
+//                }
+//            }
+//        }
+//        return g;
+//    }
+
+    /**
+     * Build a TileGrid from tokenized rows. Tokens that represent a placed letter
+     * become a Tile; everything else remains empty.
+     *
+     * Reads letter points from the runtime tileset file (TileSet.fromFile()).
+     */
+    public static TileGrid buildTiles(List<String[]> rows) throws IOException {
+        TileSet tileset = TileSet.fromFile();   // uses your hardcoded path internally
+        int n = rows.size();
+        TileGrid grid = new TileGrid(n);
+
+        for (int r = 0; r < n; r++) {
             String[] row = rows.get(r);
-            for (int c = 0; c < N; c++) {
+            for (int c = 0; c < n; c++) {
                 String token = row[c];
                 if (isLetterToken(token)) {
-                    g.grid[r][c] = letterOf(token);
-                } else {
-                    g.grid[r][c] = 0;
+                    char letter = letterOf(token);           // e.g., 'A' or '*'
+                    int points = tileset.pointOf(letter);    // from column 2
+                    boolean blank = (letter == '*');         // star stays star
+                    grid.setTile(r, c, new Tile(letter, points, blank));
                 }
             }
         }
-        return g;
+        return grid;
     }
 
     /**

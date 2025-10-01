@@ -38,7 +38,7 @@ public final class MoveValidator {
      * @param dictionary word dictionary to check validity against
      * @return a {@link ValidationResult} describing whether the move is valid, and if not, why
      */
-    public static ValidationResult validate(LettersGrid original, LettersGrid result, Dictionary dictionary) {
+    public static ValidationResult validate(TileGrid original, TileGrid result, Dictionary dictionary) {
         BoardScan scan = new BoardScan(original, result);
         var delta = scan.collectDeltaCoords();
 
@@ -104,10 +104,10 @@ public final class MoveValidator {
      * @param original the pre-move board
      * @return true if at least one non-empty cell exists
      */
-    private static boolean boardContainsAtLeastOneTile(LettersGrid original) {
-        for (int r = 0; r < original.N; r++) {
-            for (int c = 0; c < original.N; c++) {
-                if (original.has(r, c)) return true;
+    private static boolean boardContainsAtLeastOneTile(TileGrid original) {
+        for (int r = 0; r < original.getDimension(); r++) {
+            for (int c = 0; c < original.getDimension(); c++) {
+                if (original.hasLetter(r, c)) return true;
             }
         }
         return false;
@@ -119,11 +119,11 @@ public final class MoveValidator {
      * @param grid the board after the move
      * @return true if the center square is occupied
      */
-    private static boolean hasTilePlacedOnCenterStar(LettersGrid grid) {
+    private static boolean hasTilePlacedOnCenterStar(TileGrid grid) {
         int[] coord =  centerOfBoardCoordinates(grid);
         int x = coord[0];
         int y = coord[1];
-        return grid.has(x, y);
+        return grid.hasLetter(x, y);
     }
 
     /**
@@ -133,13 +133,13 @@ public final class MoveValidator {
      * @return {row, col} of the center square
      * @throws IllegalStateException if board size is unexpected
      */
-    private static int[] centerOfBoardCoordinates(LettersGrid grid) {
+    private static int[] centerOfBoardCoordinates(TileGrid grid) {
         int [] coordinates = new int [2];
-        switch (grid.N) {
+        switch (grid.getDimension()) {
             case 7 -> { coordinates[0] = 3; coordinates[1] = 3; }
             case 15 -> { coordinates[0] = 7; coordinates[1] = 7; }
             case 21 -> { coordinates[0] = 10; coordinates[1] = 10; }
-            default -> throw new IllegalStateException("Unexpected value: " + grid.N);
+            default -> throw new IllegalStateException("Unexpected value: " + grid.getDimension());
         }
         return coordinates;
     }

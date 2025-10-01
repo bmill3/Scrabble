@@ -39,8 +39,8 @@ public final class ScoreCheckerService {
         }
 
         // grids will be needed for legality/score next; built now for parity
-        LettersGrid lettersA = GridFactory.buildLetters(original);
-        LettersGrid lettersB = GridFactory.buildLetters(result);
+        TileGrid lettersA = GridFactory.buildTiles(original);
+        TileGrid lettersB = GridFactory.buildTiles(result);
         PremiumGrid premiumsA = GridFactory.buildPremiums(original.size()); // create a clean premium grid regardless of the placed tiles.
 
         // 2) delta / placement line

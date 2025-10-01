@@ -21,9 +21,9 @@ import java.util.List;
  * </ul>
  */
 public final class BoardScan {
-    private final LettersGrid original;
-    private final LettersGrid result;
-    private final int N;
+    private final TileGrid original;
+    private final TileGrid result;
+    private final int gridSize;
 
     /**
      * Creates a scanner bound to a specific pair of board snapshots.
@@ -32,13 +32,13 @@ public final class BoardScan {
      * @param result   the board state after the placement
      * @throws IllegalArgumentException if board sizes differ
      */
-    public BoardScan(LettersGrid original, LettersGrid result) {
+    public BoardScan(TileGrid original, TileGrid result) {
         this.original = original;
         this.result = result;
-        if (original.N != result.N) {
+        if (original.getGridSize() != result.getGridSize()) {
             throw new IllegalArgumentException("Mismatched board sizes");
         } else {
-            this.N = result.N;
+            this.gridSize = result.getGridSize();
         }
     }
 
@@ -47,7 +47,7 @@ public final class BoardScan {
      *
      * @return board size N
      */
-    public int size() { return N; }
+    public int size() { return gridSize; }
 
     // -------------------------
     // Basic Navigation
@@ -60,7 +60,7 @@ public final class BoardScan {
      * @param c column index
      * @return true if 0 ≤ r,c &lt; N
      */
-    public boolean inBounds(int r, int c) { return ((r >= 0) && (r < N) && (c >= 0) && (c < N)); }
+    public boolean inBounds(int r, int c) { return ((r >= 0) && (r < gridSize) && (c >= 0) && (c < gridSize)); }
 
     /**
      * Tests whether the result board contains a letter at (r,c).
@@ -69,7 +69,7 @@ public final class BoardScan {
      * @param c column index
      * @return true if in-bounds and {@code result.grid[r][c] != 0}
      */
-    public boolean resultHasLetter(int r, int c) { return ((inBounds(r, c)) && (result.grid[r][c] != 0)); }
+    public boolean resultHasLetter(int r, int c) { return ((inBounds(r, c)) && result.hasLetter(r, c)); }
 
     /**
      * Tests whether the original board contains a letter at (r,c).
@@ -78,7 +78,7 @@ public final class BoardScan {
      * @param c column index
      * @return true if in-bounds and {@code original.grid[r][c] != 0}
      */
-    public boolean originalHasLetter(int r, int c) { return ((inBounds(r, c)) && (original.grid[r][c] != 0)); }
+    public boolean originalHasLetter(int r, int c) { return ((inBounds(r, c)) && (original.hasLetter(r, c))); }
 
     /**
      * Returns the character at (r,c) on the result board.
@@ -90,7 +90,7 @@ public final class BoardScan {
      */
     public char letterAtResult(int r, int c) {
         if (!resultHasLetter(r, c)) throw new IllegalArgumentException("No letter at ("+r+", "+c+")");
-        return result.grid[r][c];
+        return result.getLetter(r, c);
     }
 
     // -------------------------
@@ -105,8 +105,8 @@ public final class BoardScan {
      */
     public List<Coord> collectDeltaCoords() {
         List<Coord> delta = new ArrayList<>();
-        for (int r = 0; r < N; r++) {
-            for (int c = 0; c < N; c++) {
+        for (int r = 0; r < gridSize; r++) {
+            for (int c = 0; c < gridSize; c++) {
                 if (!originalHasLetter(r, c) && resultHasLetter(r, c)) {
                     delta.add(new Coord(r, c));
                 }
@@ -191,9 +191,9 @@ public final class BoardScan {
             int c = p.col();
             if (
                     (r > 0 && originalHasLetter(r - 1, c)) ||
-                            (r + 1 < N && originalHasLetter(r + 1, c)) ||
+                            (r + 1 < gridSize && originalHasLetter(r + 1, c)) ||
                             (c > 0 && originalHasLetter(r, c - 1 )) ||
-                            (c + 1 < N && originalHasLetter(r, c + 1))
+                            (c + 1 < gridSize && originalHasLetter(r, c + 1))
             ) {
                 return true;
             }

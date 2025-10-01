@@ -11,8 +11,8 @@ class MoveValidatorTest {
     @Test void validationResult_returnsFalse_whenFirstGridHasNoTilePlaced_noTileOnStar_secondGridHasNoTilePlaced_noTileOnStar() {
         // Arrange
         var dictionary = new Dictionary("animals.txt");
-        var first = new LettersGrid(7);
-        var second = new LettersGrid(7);
+        var first = new TileGrid(, 7, );
+        var second = new TileGrid(, 7, );
 
         // Act
         var res = validate(first, second, dictionary);
@@ -26,8 +26,8 @@ class MoveValidatorTest {
         var dictionary = new Dictionary("dictionaries_and_examples/animals.txt");
         dictionary.setWords();
 
-        var first = new LettersGrid(7);
-        var second = new LettersGrid(7);
+        var first = new TileGrid(, 7, );
+        var second = new TileGrid(, 7, );
         second.grid[3][3] = 'c';
         second.grid[3][4] = 'a';
         second.grid[3][5] = 't';
@@ -43,8 +43,8 @@ class MoveValidatorTest {
         // Arrange
         var dictionary = new Dictionary("dictionaries_and_examples/animals.txt");
         dictionary.setWords();
-        var first = new LettersGrid(7);
-        var second = new LettersGrid(7);
+        var first = new TileGrid(, 7, );
+        var second = new TileGrid(, 7, );
         first.grid[3][3] = 'c';
         first.grid[3][4] = 'a';
         first.grid[3][5] = 't';
@@ -68,8 +68,8 @@ class MoveValidatorTest {
         // Arrange
         var dictionary = new Dictionary("dictionaries_and_examples/animals.txt");
         dictionary.setWords();
-        var first = new LettersGrid(7);
-        var second = new LettersGrid(7);
+        var first = new TileGrid(, 7, );
+        var second = new TileGrid(, 7, );
         first.grid[3][3] = 'c';
         first.grid[3][4] = 'a';
         first.grid[3][5] = 't';
@@ -95,8 +95,8 @@ class MoveValidatorTest {
         // Arrange
         var dictionary = new Dictionary("dictionaries_and_examples/animals.txt");
         dictionary.setWords();
-        var first = new LettersGrid(7);
-        var second = new LettersGrid(7);
+        var first = new TileGrid(, 7, );
+        var second = new TileGrid(, 7, );
         second.grid[3][3] = 'c';
 
         // Act
@@ -110,8 +110,8 @@ class MoveValidatorTest {
         // Arrange
         var dictionary = new Dictionary("dictionaries_and_examples/animals.txt");
         dictionary.setWords();
-        var first = new LettersGrid(7);
-        var second = new LettersGrid(7);
+        var first = new TileGrid(, 7, );
+        var second = new TileGrid(, 7, );
         second.grid[3][3] = 'c';
         second.grid[3][4] = 'a';
         second.grid[3][5] = 't';
