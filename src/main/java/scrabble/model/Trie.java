@@ -1,78 +1,79 @@
 package scrabble.model;
 
-/**
- * Implementation for the Trie (a.k.a. Prefix Tree) data structure.
- * <p>
- * Resources Used:
- * - <a href="https://en.wikipedia.org/wiki/Trie">...</a>
- * - <a href="https://www.geeksforgeeks.org/dsa/trie-insert-and-search/">...</a>
- */
+import scrabble.util.TileSet;
+import java.util.Locale;
+
 public final class Trie {
-    Node root;
+    private static final int ALPHA = 26;
 
-    public Trie() { root = new Node(); }
+    private static final class Node {
+        final Node[] child = new Node[ALPHA];
+        boolean isWord;
+        final char ch;
+        final int points;  // cached base points for this letter
 
-    /**
-     * Insertion is guided by using the character sets as indexes
-     * to the children array until the last character of the word
-     * has been reached.
-     * <p>
-     * Time Complexity: O(n) where n is the length of the word inserted
-     * @param word to be inserted into the Trie.
-     */
-    public void insert(String word) {
-        Node currentNode = root;
-        for (char c : word.toCharArray()) {
-            // check existing node for currentNode char in Trie
-            if (currentNode.children[c - 'a'] == null) {
-                currentNode.children[c - 'a'] = new Node();
-            }
-            currentNode = currentNode.children[c - 'a'];
+        Node(char ch, int points) {
+            this.ch = ch;
+            this.points = points;
         }
-        currentNode.isWord = true;
     }
 
-    /**
-     * Similar to the insert operation but only compares the chars and moves
-     * down. The search will terminate due to the following cases.
-     * <p>
-     * Case 1: End of a word.
-     * <p>
-     * Case 2: Lack of a key in the Trie.
-     * <p/>
-     * Time Complexity: O(n) where n is the length of the word to search.
-     * @param word to be searched for within the Trie.
-     * @return true if the word exists && `isWord` == true, otherwise false.
-     */
-    public boolean search(String word) {
-        Node currentNode = root;
-        for (char c : word.toCharArray()) {
-            if (currentNode.children[c - 'a'] == null) {
-                return false;
-            }
-            // move currentNode to the existing node for the current char
-            currentNode = currentNode.children[c - 'a'];
-        }
-        return currentNode.isWord;
+    private final Node root = new Node('\0', 0);
+    private final TileSet tiles;
+
+    public Trie(TileSet tiles) { this.tiles = tiles; }
+
+    private static String norm(String s) {
+        return s.toLowerCase(Locale.ROOT).replaceAll("[^a-z]", "");
     }
 
-    /**
-     * Similar to searching for a word but isPrefix doesn't need to reach the end
-     * of the word. We stop as soon as the end of the prefix has been reached.
-     * <p>
-     * Time Complexity: O(n) where n is the length of the prefix to search.
-     * @param prefix to be searched for within the Trie.
-     * @return true if no missing chars were encountered, otherwise false.
-     */
-    public boolean isPrefix(String prefix) {
-        Node currentNode = root;
-        for (char c : prefix.toCharArray()) {
-            int idx = Character.getNumericValue(c);
-            if (currentNode.children[idx] == null) {
-                return false;
+    private static int idx(char c) { return c - 'a'; }
+
+    public void insert(String raw) {
+        String w = norm(raw);
+        if (w.isEmpty()) return;
+        Node cur = root;
+        for (char c : w.toCharArray()) {
+            int i = idx(c);
+            if (cur.child[i] == null) {
+                cur.child[i] = new Node(c, tiles.pointOf(c)); // points from tileset, counts ignored
             }
-            currentNode = currentNode.children[idx];
+            cur = cur.child[i];
         }
-        return true;
+        cur.isWord = true;
+    }
+
+    public boolean contains(String raw) {
+        Node n = walk(norm(raw));
+        return n != null && n.isWord;
+    }
+
+    public boolean isPrefix(String raw) {
+        return walk(norm(raw)) != null;
+    }
+
+    private Node walk(String s) {
+        Node cur = root;
+        for (int k = 0; k < s.length(); k++) {
+            int i = idx(s.charAt(k));
+            if (i < 0 || i >= ALPHA || cur.child[i] == null) return null;
+            cur = cur.child[i];
+        }
+        return cur;
+    }
+
+    /** Returns per-letter base points for this word (from trie nodes) if the word exists, else null. */
+    public int[] letterPointsOf(String raw) {
+        String w = norm(raw);
+        if (w.isEmpty()) return null;
+        Node cur = root;
+        int[] pts = new int[w.length()];
+        for (int pos = 0; pos < w.length(); pos++) {
+            int i = idx(w.charAt(pos));
+            if (i < 0 || i >= ALPHA || cur.child[i] == null) return null;
+            cur = cur.child[i];
+            pts[pos] = cur.points; // cached per-letter value from node
+        }
+        return cur.isWord ? pts : null;
     }
 }

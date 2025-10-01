@@ -1,5 +1,6 @@
 package scrabble.util;
 
+import java.util.regex.Pattern;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -42,6 +43,17 @@ public class BoardParser {
      * 2-character token (e.g., "2.", ".3"). Order is top-to-bottom.
      */
     private final List<String[]> allRowsHavePairedStringElements = new ArrayList<>();
+    private static final Pattern WS = Pattern.compile("\\s+");
+
+    private static boolean isLetter(String s) {
+        return s.length() == 1 && Character.isLetter(s.charAt(0));
+    }
+
+    private static boolean isPremiumChar(String s) {
+        if (s.length() != 1) return false;
+        char ch = s.charAt(0);
+        return ch == '.' || Character.isDigit(ch);
+    }
 
     /**
      * Constructs a parser bound to the provided input scanner.
@@ -135,10 +147,16 @@ public class BoardParser {
 
         allRowsHavePairedStringElements.clear();
 
-        // rawBoardConfig[0] is the size line; rows are 1..N
         for (int r = 1; r <= gridDimension; r++) {
             String rawRow = rawBoardConfig.get(r);
-            List<String> tokens = splitRowIntoPairs(rawRow);
+
+            // (A) Try robust whitespace tokenizer → rebuild 2-char cells
+            List<String> tokens = tokenizeWhitespaceIntoCells(rawRow, gridDimension);
+
+            // (B) If that fails to yield N cells, try legacy fixed-width format
+            if (tokens.size() != gridDimension) {
+                tokens = splitRowIntoPairsLegacy(rawRow);
+            }
 
             if (tokens.size() != gridDimension) {
                 throw new IllegalArgumentException(
@@ -151,22 +169,58 @@ public class BoardParser {
         }
     }
 
-    /**
-     * Splits the input into 2-character chunks while skipping every 3rd character.
-     * <p>
-     * Pattern: indices {@code 0-1} → token, skip index {@code 2}; indices {@code 3-4} → token,
-     * skip index {@code 5}; and so on.
-     * <p>
-     * Example: {@code "ABxCDyEF"} ⇒ {@code ["AB", "CD", "EF"]} (skips 'x' and 'col').
-     *
-     * @param row input line; if {@code null}, returns an empty list
-     * @return list of 2-character tokens extracted by the take-two/skip-one rule
-     */
-    private List<String> splitRowIntoPairs(String row) {
+    private List<String> tokenizeWhitespaceIntoCells(String row, int N) {
         List<String> out = new ArrayList<>();
         if (row == null) return out;
+        String trimmed = row.trim();
+        if (trimmed.isEmpty()) return out;
 
-        // Take two, skip one: 0-1, skip 2; 3-4, skip 5; ...
+        String[] parts = WS.split(trimmed);
+        int i = 0;
+        while (i < parts.length && out.size() < N) {
+            String p = parts[i];
+
+            if (p.length() == 2) {
+                // Already a full cell like "3." or ".3" or ".." or " c"
+                out.add(p);
+                i++;
+                continue;
+            }
+
+            if (isLetter(p)) {
+                // Single letter → normalize to " x"
+                out.add(" " + p);
+                i++;
+                continue;
+            }
+
+            if (isPremiumChar(p)) {
+                // Need to pair with next premium char to form a 2-char cell
+                if (i + 1 < parts.length && isPremiumChar(parts[i + 1])) {
+                    out.add(p + parts[i + 1]);
+                    i += 2;
+                    continue;
+                } else {
+                    // Can't form a valid premium token; cut out
+                    out.clear();
+                    return out;
+                }
+            }
+
+            // Unknown token shape; bail so legacy parser can try
+            out.clear();
+            return out;
+        }
+
+        // If there are extra pieces, but we've already got N cells, ignore the rest.
+        // If we didn't reach N, the caller will fall back to legacy.
+        return out;
+    }
+
+    /** Legacy: take two chars, skip one (0-1 token, 2 skip; 3-4 token, 5 skip; ...) */
+    private List<String> splitRowIntoPairsLegacy(String row) {
+        List<String> out = new ArrayList<>();
+        if (row == null) return out;
         for (int i = 0; i + 1 < row.length(); i += 3) {
             out.add(row.substring(i, i + 2)); // exactly two characters
         }

@@ -2,6 +2,7 @@ package scrabble.service;
 
 import scrabble.model.*;
 import scrabble.util.GridFactory;
+import scrabble.util.TileSet;
 import scrabble.viewmodel.common.ScoreReportViewModel;
 
 import java.io.IOException;
@@ -38,12 +39,11 @@ public final class ScoreCheckerService {
                     null);
         }
 
-        // grids will be needed for legality/score next; built now for parity
+        // 2) grids
         TileGrid lettersA = GridFactory.buildTiles(original);
         TileGrid lettersB = GridFactory.buildTiles(result);
         PremiumGrid premiumsA = GridFactory.buildPremiums(original.size()); // create a clean premium grid regardless of the placed tiles.
 
-        // 2) delta / placement line
         if (!Compatibility.hasDelta(original, result)) {
             return new ScoreReportViewModel(
                     null,
@@ -68,20 +68,10 @@ public final class ScoreCheckerService {
         }
 
         BoardScan scan = new BoardScan(lettersA, lettersB);
-        TileSet tiles = TileSet.fromFile();
-        var score = Scorer.score(scan, lettersA, lettersB, premiumsA, tiles, dictionary);
+        var tiles = TileSet.fromFile();             // points source for trie
+        Trie trie = dictionary.asTrie(tiles);       // build trie from loaded words
+        var score = Scorer.score(scan, lettersA, lettersB, premiumsA, trie, dictionary);
 
-        if (score.value() == null) {
-            return new ScoreReportViewModel(null, false, placementLine, false, null);   // FIXME: just a stub
-        }
-
-        // if no branch statements execute, ScoreReportViewModel assumes the following:
-        return new ScoreReportViewModel(null, false, placementLine, true, -1);
-
-//
-//        // 4) TODO: score (stubbed null until legal)
-//        Integer score = null;
-//
-//        return new ScoreReportViewModel(null, false, placementLine, legal, score);
+        return new ScoreReportViewModel(null, false, placementLine, true, score.value());
     }
 }
