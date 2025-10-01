@@ -4,6 +4,7 @@ import scrabble.model.*;
 import scrabble.util.GridFactory;
 import scrabble.viewmodel.common.ScoreReportViewModel;
 
+import java.io.IOException;
 import java.util.List;
 
 public final class ScoreCheckerService {
@@ -25,8 +26,7 @@ public final class ScoreCheckerService {
             List<String[]> original,
             List<String[]> result,
             Dictionary dictionary
-    )
-    {
+    ) throws IOException {
         // 1) compatibility
         Compatibility.Result cmp = Compatibility.check(original, result);
         if (!cmp.compatible()) {
@@ -41,7 +41,7 @@ public final class ScoreCheckerService {
         // grids will be needed for legality/score next; built now for parity
         LettersGrid lettersA = GridFactory.buildLetters(original);
         LettersGrid lettersB = GridFactory.buildLetters(result);
-        PremiumGrid premiumsA = GridFactory.buildPremiumsFromOriginal(original);
+        PremiumGrid premiumsA = GridFactory.buildPremiums(original.size()); // create a clean premium grid regardless of the placed tiles.
 
         // 2) delta / placement line
         if (!Compatibility.hasDelta(original, result)) {
@@ -65,6 +65,14 @@ public final class ScoreCheckerService {
                     false,
                     null
             );
+        }
+
+        BoardScan scan = new BoardScan(lettersA, lettersB);
+        TileSet tiles = TileSet.fromFile();
+        var score = Scorer.score(scan, lettersA, lettersB, premiumsA, tiles, dictionary);
+
+        if (score.value() == null) {
+            return new ScoreReportViewModel(null, false, placementLine, false, null);   // FIXME: just a stub
         }
 
         // if no branch statements execute, ScoreReportViewModel assumes the following:

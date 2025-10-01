@@ -1,5 +1,9 @@
 package scrabble.model;
 
+import scrabble.model.dto.Coord;
+
+import java.util.List;
+
 /**
  * Letters on a board snapshot (A or B)
  */

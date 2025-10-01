@@ -7,7 +7,7 @@ public final class BoardFormat {
     private BoardFormat(){}
 
     // two-char tokens only
-    public static final Set<String> PREMIUMS = Set.of("..", "2.", ".2", "3.", ".3");
+    public static final Set<String> PREMIUMS = Set.of("..", "2.", ".2", "3.", ".3", "4.", ".4");
 
     public static boolean isPremium(String t) { return t != null && t.length() == 2 && PREMIUMS.contains(t); }
 

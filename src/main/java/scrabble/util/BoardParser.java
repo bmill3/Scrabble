@@ -1,5 +1,9 @@
 package scrabble.util;
 
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -48,7 +52,6 @@ public class BoardParser {
         this.in = in;
     }
 
-    /** *IMPORTANT*: Should only be used in tests; provides workaround for mocking a singleton InputScanner. */
     public BoardParser() { this.in = InputScanner.getInstance(); }
 
     /**
@@ -102,6 +105,16 @@ public class BoardParser {
                 throw new IllegalArgumentException("Expected " + gridDimension + " board rows, got " + r);
             }
             rawBoardConfig.add(in.nextLine());
+        }
+    }
+
+    public void setInitialBoardConfig(String path) {
+        rawBoardConfig = new ArrayList<>();
+        try {
+            rawBoardConfig = Files.readAllLines(Paths.get(path), StandardCharsets.UTF_8);
+            gridDimension = Integer.parseInt(rawBoardConfig.getFirst());
+        } catch (IOException e) {
+            e.printStackTrace();
         }
     }
 

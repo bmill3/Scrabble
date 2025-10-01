@@ -94,4 +94,66 @@ public class GridFactory {
         }
         return p;
     }
+
+    public static PremiumGrid buildPremiums(int existingBoardSize) {
+        String SMALL_BOARD_PATH = "dictionaries_and_examples/small_board.txt";
+        String SCRABBLE_BOARD_PATH = "dictionaries_and_examples/scrabble_board.txt";
+        String SUPERSCRABBLE_BOARD_PATH = "dictionaries_and_examples/scrabble_board.txt";
+        String BOARD_PATH = "dictionaries_and_examples/small_board.txt";
+
+        // toggle config board path based on current board size at runtime
+        switch(existingBoardSize) {
+            case 7 -> BOARD_PATH = SMALL_BOARD_PATH;
+            case 15 -> BOARD_PATH = SCRABBLE_BOARD_PATH;
+            case 21 -> BOARD_PATH = SUPERSCRABBLE_BOARD_PATH;
+        }
+
+        // parse the board with overloaded method (contrary to how the console IO version performs this sequence).
+        BoardParser bp = new BoardParser();
+        bp.setInitialBoardConfig(BOARD_PATH);
+        bp.setAllRowsHavePairedStringElements();
+        List<String[]> rawBoard = bp.getAllRowsHavePairedStringElements();
+
+        // build PremiumGrid W[][] only contains enums of the type WordMultiplier, L[][] contains enums of LetterMultiplier
+            PremiumGrid p = new PremiumGrid(existingBoardSize);
+            for (int r = 0; r < p.N(); r++) {
+                for (int c = 0; c < p.N(); c++) {
+                    switch (rawBoard.get(r)[c]) {
+                        // letter multipliers
+                        case ".2" -> {
+                            p.L[r][c] = LetterMultiplier.DOUBLE;
+                            p.W[r][c] = WordMultiplier.NONE;
+                        }
+                        case ".3" -> {
+                            p.L[r][c] = LetterMultiplier.TRIPLE;
+                            p.W[r][c] = WordMultiplier.NONE;
+                        }
+                        case ".4" -> {
+                            p.L[r][c] = LetterMultiplier.QUADRUPLE;
+                            p.W[r][c] = WordMultiplier.NONE;
+                        }
+
+                        // word multipliers
+                        case "2." -> {
+                            p.W[r][c] = WordMultiplier.DOUBLE;
+                            p.L[r][c] = LetterMultiplier.NONE;
+                        }
+                        case "3." -> {
+                            p.W[r][c] = WordMultiplier.TRIPLE;
+                            p.L[r][c] = LetterMultiplier.NONE;
+                        }
+                        case "4." -> {
+                            p.W[r][c] = WordMultiplier.QUADRUPLE;
+                            p.L[r][c] = LetterMultiplier.NONE;
+                        }
+                        // no word or letter multiplier
+                        default -> {
+                            p.L[r][c] = LetterMultiplier.NONE;
+                            p.W[r][c] = WordMultiplier.NONE;
+                        }
+                    }
+                }
+            }
+            return p;
+        }
 }
