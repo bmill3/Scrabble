@@ -1,6 +1,16 @@
 # Scrabble (Java/JavaFX) — Architecture & Design Guide
 
 ---
+## Grader Note:
+
+- Use the following command to execute:  `2.3.1 Validating and Scoring Program`
+
+```bash
+
+java -jar scorechecker.jar sowpods.txt
+```
+
+---
 
 ## Goals
 
