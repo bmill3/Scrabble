@@ -6,59 +6,65 @@ import scrabble.viewmodel.common.ScoreReportViewModel;
 import scrabble.viewmodel.scorechecker.ScoreCheckerViewModel;
 import scrabble.service.SolverService;
 
+import java.io.IOException;
 import java.util.List;
 
 public final class ConsoleSolverView {
     private final InputScanner in;
     private final ScoreCheckerViewModel scoreVm;
-    private final String rack;
 
-    public ConsoleSolverView(InputScanner in, ScoreCheckerViewModel scoreVm, String rack) {
+    public ConsoleSolverView(InputScanner in, ScoreCheckerViewModel scoreVm) {
         this.in = in;
         this.scoreVm = scoreVm;
-        this.rack = rack;
     }
 
     public void run() {
-        // read a single board from stdin (same as in `ConsoleScoreCheckerView.run()` just without two players)
+        // read board
         BoardParser p = new BoardParser(in);
-        try { p.setInitialBoardConfig(); }
-        catch (IllegalArgumentException e) {
+        try {
+            p.setInitialBoardConfig();
+        } catch (IllegalArgumentException e) {
             System.err.println("No board found on stdin.");
             return;
         }
         p.setAllRowsHavePairedStringElements();
         List<String[]> original = p.getAllRowsHavePairedStringElements();
 
-        // find best move + result board (or empty)
-        var result = SolverService.solveSingleTile(original, rack, scoreVm.dictionary());
+        String rack = null;
+        while (in.hasNextLine()) {
+            String line = in.nextLine();
+            if (!line.trim().isEmpty()) {
+                rack = line;
+                break;
+            }
+        }
 
-        System.out.println("original board:");
-        printGrid(original);
-
-        System.out.println("result board:");
-        printGrid(result.resultBoardTokens());
-
-        // reuse your existing formatting contract via ScoreCheckerService path
-        ScoreReportViewModel r = result.report();
-        if (r.incompatibilityLine() != null) {
-            if (r.placementLine() != null) System.out.println(r.placementLine());
-            System.out.println(r.incompatibilityLine());
-            System.out.println();
+        if (rack == null) {
+            System.err.println("No rack line found after board.");
             return;
         }
-        if (r.emptyPlay()) {
-            System.out.println("play is empty");
-            System.out.println("play is not legal");
+
+        try {
+            var result = SolverService.solveBestMove(original, rack, scoreVm.dictionary());
+
+            System.out.println("Input Board:");
+            printGrid(original);
+            System.out.println("Tray: " + rack);
+
+            ScoreReportViewModel r = result.report();
+            if (r.legal() && r.score() != null && result.word() != null) {
+                System.out.println("Solution " + result.word() + " has " + r.score() + " points");
+            } else {
+                System.out.println("No legal solution");
+            }
+
+            System.out.println("Solution Board:");
+            printGrid(result.resultBoardTokens());
             System.out.println();
-            return;
+
+        } catch (IOException ioe) {
+            System.err.println("Solver failed: " + ioe.getMessage());
         }
-        System.out.println(r.placementLine());
-        System.out.println(r.legal() ? "play is legal" : "play is not legal");
-        if (r.legal() && r.score() != null) {
-            System.out.println("score is " + r.score());
-        }
-        System.out.println();
     }
 
     private static void printGrid(List<String[]> grid) {
