@@ -126,7 +126,7 @@ public class GridFactory {
     public static PremiumGrid buildPremiums(int existingBoardSize) {
         String SMALL_BOARD_PATH = "dictionaries_and_examples/small_board.txt";
         String SCRABBLE_BOARD_PATH = "dictionaries_and_examples/scrabble_board.txt";
-        String SUPERSCRABBLE_BOARD_PATH = "dictionaries_and_examples/scrabble_board.txt";
+        String SUPERSCRABBLE_BOARD_PATH = "dictionaries_and_examples/superscrabble_board.txt";
         String BOARD_PATH = "dictionaries_and_examples/small_board.txt";
 
         // toggle config board path based on current board size at runtime
