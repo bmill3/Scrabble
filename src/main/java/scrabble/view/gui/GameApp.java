@@ -8,17 +8,19 @@ import scrabble.service.impl.GuiGameServiceAdapter;
 import scrabble.view.gui.parts.RootView;
 import scrabble.viewmodel.game.GameViewModel;
 
+import java.util.Objects;
+
 public final class GameApp extends Application {
     @Override public void start(Stage stage) {
-        GuiGameService service = new GuiGameServiceAdapter(); // TODO: inject real deps
+        GuiGameService service = new GuiGameServiceAdapter();
         GameViewModel vm = new GameViewModel(service);
-
         RootView root = new RootView(vm);
-        stage.setTitle("Scrabble");
-        stage.setScene(new Scene(root, 1100, 800));
-        stage.show();
-
-        vm.newGame("sowpods.txt"); // TODO: classpath load or picker
+        Scene scene = new Scene(root, 1100, 800);
+        scene.getStylesheets().add(Objects.requireNonNull(getClass().getResource("/scrabble/style/app.css")).toExternalForm());
+        stage.setTitle("Scrabble"); stage.setScene(scene); stage.show();
+        vm.newGame(getParameters().getUnnamed().isEmpty() ? "sowpods.txt" : getParameters().getUnnamed().get(0));
     }
-    public static void main(String[] args) { launch(args); }
+    public static void main(String[] args) {
+        launch(args);
+    }
 }

@@ -1,9 +1,6 @@
 package scrabble.viewmodel.game;
 
 import javafx.beans.property.*;
-import javafx.collections.FXCollections;
-import javafx.collections.ObservableList;
-import scrabble.model.dto.Tile;
 import scrabble.service.ActionResult;
 import scrabble.service.GuiGameService;
 
@@ -40,6 +37,7 @@ public final class GameViewModel {
         first.set(svc.isFirstMove());
         boardVM.refresh();
         rackVM.refresh();
+        status.set("");
     }
 
     public void play() { setStatus(svc.play()); refreshAll(); }

@@ -1,13 +1,14 @@
 package scrabble.view.gui.parts;
 
+import javafx.beans.property.SimpleBooleanProperty;
 import javafx.geometry.Pos;
 import javafx.scene.control.Label;
-import javafx.scene.input.ClipboardContent;
+import javafx.scene.control.TextInputDialog;
 import javafx.scene.input.TransferMode;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.StackPane;
+import javafx.scene.shape.Rectangle;
 import scrabble.model.dto.Tile;
-import scrabble.view.gui.widgets.TileNode;
 import scrabble.viewmodel.game.BoardViewModel;
 
 public final class BoardView extends GridPane {
@@ -15,37 +16,54 @@ public final class BoardView extends GridPane {
 
     public BoardView(BoardViewModel vm) {
         this.vm = vm;
-        setHgap(2); setVgap(2);
-        for (int r=0;r<15;r++) for (int c=0;c<15;c++) add(makeCell(r,c), c, r);
+        setHgap(2);
+        setVgap(2);
+        for (int r = 0; r < 15; r++) for (int c = 0; c < 15; c++) add(makeCell(r, c), c, r);
         vm.refresh();
     }
 
-    private StackPane makeCell(int r, int c){
-        Label l = new Label(); l.textProperty().bind(vm.cell(r,c));
-        StackPane cell = new StackPane(l);
-        cell.setMinSize(38,38); cell.setPrefSize(38,38); cell.setAlignment(Pos.CENTER);
+    private StackPane makeCell(int r, int c) {
+        Label letter = new Label();
+        letter.textProperty().bind(vm.cell(r, c));
+        letter.getStyleClass().add("cell-letter");
+
+        Label star = new Label("★");
+        star.getStyleClass().add("cell-star");
+        star.visibleProperty().bind(letter.textProperty().isEmpty().and(
+                new SimpleBooleanProperty(r == 7 && c == 7)));
+
+        Rectangle bg = new Rectangle(40, 40);
+        bg.getStyleClass().add("cell-bg");
+
+        StackPane cell = new StackPane(bg, star, letter);
+        cell.setMinSize(40, 40);
+        cell.setPrefSize(40, 40);
+        cell.setAlignment(Pos.CENTER);
         cell.getStyleClass().add("cell");
 
-        cell.setOnDragOver(e -> { if (e.getDragboard().hasString()) { e.acceptTransferModes(TransferMode.MOVE); } e.consume(); });
-
+        cell.setOnDragOver(e -> {
+            if (e.getDragboard().hasString()) e.acceptTransferModes(TransferMode.MOVE);
+            e.consume();
+        });
         cell.setOnDragDropped(e -> {
             var db = e.getDragboard();
             boolean ok = false;
             if (db.hasString()) {
-                String s = db.getString();        // "A" or "_" (blank; ask later)
+                String s = db.getString();
                 Character blankAs = null;
                 char ch = s.charAt(0);
                 if (ch == '_') {
-                    // Minimal inline prompt (code-only)
-                    String input = new javafx.scene.control.TextInputDialog().showAndWait().orElse("");
-                    if (!input.isEmpty()) blankAs = Character.toUpperCase(input.charAt(0));
+                    var d = new TextInputDialog();
+                    d.setTitle("Blank Tile");
+                    d.setHeaderText("Set blank letter (A–Z)");
+                    var ans = d.showAndWait().orElse("");
+                    if (!ans.isEmpty()) blankAs = Character.toUpperCase(ans.charAt(0));
                 }
-                ok = vm.drop(r, c, new Tile(ch, 0), blankAs); // score unused in GUI
+                ok = vm.drop(r, c, new Tile(ch, 0, ch == '_'), blankAs);
             }
             e.setDropCompleted(ok);
             e.consume();
         });
-
         return cell;
     }
 }

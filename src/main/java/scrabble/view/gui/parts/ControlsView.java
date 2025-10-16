@@ -12,7 +12,7 @@ public final class ControlsView extends VBox {
         var p0 = new Label(); p0.textProperty().bind(vm.p0Score().asString("P1: %d"));
         var p1 = new Label(); p1.textProperty().bind(vm.p1Score().asString("P2: %d"));
         var bag = new Label(); bag.textProperty().bind(vm.bagCount().asString("Bag: %d"));
-        var turn = new Label(); turn.textProperty().bind(vm.currentPlayer().asString("Turn: P%d").map(x -> x.intValue()+1+""));
+        var turn = new Label(); turn.textProperty().bind(vm.currentPlayer().add(1).asString("Turn: P%d"));
 
         var play = new Button("Play"); play.setOnAction(e -> vm.play());
         var exch = new Button("Exchange"); exch.setOnAction(e -> {/* TODO: pop chooser → vm.exchange(...) */});

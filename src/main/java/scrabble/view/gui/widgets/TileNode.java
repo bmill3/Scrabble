@@ -6,10 +6,13 @@ import javafx.scene.layout.StackPane;
 
 public final class TileNode extends StackPane {
     public TileNode(char ch) {
-        Label l = new Label(ch=='_' ? " " : String.valueOf(ch));
+        var l = new Label(ch == '_' ? " " : String.valueOf(ch));
+        l.getStyleClass().add("tile-letter");
         setAlignment(Pos.CENTER);
-        setMinSize(38,38); setPrefSize(38,38);
-        getChildren().add(l);
+        setMinSize(40, 40);
+        setPrefSize(40, 40);
+        setMaxSize(40, 40);
         getStyleClass().add("tile");
+        getChildren().add(l);
     }
 }
