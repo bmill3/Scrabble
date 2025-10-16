@@ -28,5 +28,11 @@ public final class BoardViewModel {
         return ok;
     }
 
-    public void remove(int r, int c) { svc.removeTentative(r,c); refresh(); }
+    public void remove(int r, int c) {
+        svc.removeTentative(r,c); refresh();
+    }
+
+    public String premiumAt(int row, int col) {
+        return svc.premiumAt(row, col);
+    }
 }

@@ -27,6 +27,10 @@ public final class BoardView extends GridPane {
         letter.textProperty().bind(vm.cell(r, c));
         letter.getStyleClass().add("cell-letter");
 
+        String bonusText = vm.premiumAt(r, c);
+        Label bonus = new Label(bonusText);
+        bonus.getStyleClass().add("cell-bonus");
+
         Label star = new Label("★");
         star.getStyleClass().add("cell-star");
         star.visibleProperty().bind(letter.textProperty().isEmpty().and(
@@ -35,7 +39,7 @@ public final class BoardView extends GridPane {
         Rectangle bg = new Rectangle(40, 40);
         bg.getStyleClass().add("cell-bg");
 
-        StackPane cell = new StackPane(bg, star, letter);
+        StackPane cell = new StackPane(bg, bonus, star, letter);
         cell.setMinSize(40, 40);
         cell.setPrefSize(40, 40);
         cell.setAlignment(Pos.CENTER);

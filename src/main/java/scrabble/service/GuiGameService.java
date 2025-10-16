@@ -21,4 +21,5 @@ public interface GuiGameService {
     int bagCount();
     int currentPlayer();                     // 0 or 1
     boolean isFirstMove();
+    String premiumAt(int row, int col);
 }
