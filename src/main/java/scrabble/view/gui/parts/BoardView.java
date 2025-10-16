@@ -58,22 +58,38 @@ public final class BoardView extends GridPane {
         };
         cell.getStyleClass().add(premiumClass);
 
-        cell.setOnDragOver(e -> { if (e.getDragboard().hasString()) e.acceptTransferModes(TransferMode.MOVE); e.consume(); });
+        cell.setOnDragOver(e -> {
+            if (e.getDragboard().hasString()) e.acceptTransferModes(TransferMode.MOVE);
+            e.consume();
+        });
         cell.setOnDragDropped(e -> {
             var db = e.getDragboard();
             boolean ok = false;
             if (db.hasString()) {
-                String s = db.getString();
+                String[] parts = db.getString().split(":", 2);
+                char ch = parts[0].charAt(0);
                 Character blankAs = null;
-                char ch = s.charAt(0);
                 if (ch == '_') {
                     var d = new TextInputDialog();
-                    d.setTitle("Blank Tile");
-                    d.setHeaderText("Set blank letter (A–Z)");
+                    d.setTitle("Blank Tile"); d.setHeaderText("Set blank letter (A–Z)");
                     var ans = d.showAndWait().orElse("");
                     if (!ans.isEmpty()) blankAs = Character.toUpperCase(ans.charAt(0));
                 }
                 ok = vm.drop(r, c, new Tile(ch, 0, ch == '_'), blankAs);
+
+                // If placed, hide the source rack tile immediately
+                if (ok && parts.length == 2) {
+                    try {
+                        int idx = Integer.parseInt(parts[1]);
+                        var rack = cell.getScene().lookup("#rack");
+                        if (rack instanceof javafx.scene.layout.HBox box &&
+                                idx >= 0 && idx < box.getChildren().size()) {
+                            var n = box.getChildren().get(idx);
+                            n.setVisible(false);           // hide visually
+                            n.setManaged(false);           // remove from layout flow
+                        }
+                    } catch (NumberFormatException ignore) { }
+                }
             }
             e.setDropCompleted(ok);
             e.consume();
