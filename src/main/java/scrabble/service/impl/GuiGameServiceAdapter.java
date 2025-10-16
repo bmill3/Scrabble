@@ -84,9 +84,10 @@ public final class GuiGameServiceAdapter implements GuiGameService {
 
     private void checkEndgameAfterTurn(int justPlayed) {
         if (gameOver) return;
-        if (bagCount == 0 && racks[justPlayed].isEmpty()) { endGameByGoOut(justPlayed); return; }
+        if (bag.size() == 0 && racks[justPlayed].isEmpty()) { endGameByGoOut(justPlayed); return; }
         if (passes >= PASS_LIMIT) { endGameByPasses(); }
     }
+
 
     private static scrabble.model.Dictionary initDictionary() {
         scrabble.model.Dictionary d = new scrabble.model.Dictionary(DICT_PATH);
@@ -103,22 +104,21 @@ public final class GuiGameServiceAdapter implements GuiGameService {
 
     @Override
     public void newGame(String dictionaryPath) {
-        // clear board
+        // board + state
+        for (int r=0;r<N;r++) for (int c=0;c<N;c++) board.setTile(r,c,null);
+        tentative.clear();
+        scores[0]=scores[1]=0; cur=0; firstMove=true; passes=0; gameOver=false; gameOverText="";
+
+        // fresh bag from tileset
         bag = new TileBag(tiles);
-        bagCount = bag.size();
-        racks[0].clear(); racks[1].clear();
-        for (int i = 0; i < 7; i++) { racks[0].add(draw()); racks[1].add(draw()); }
 
-        // reset state
-        scores[0] = scores[1] = 0;
-        cur = 0; firstMove = true; passes = 0; bagCount = 100;
-
-        // fresh racks
+        // fresh racks (deal ONCE)
         racks[0].clear(); racks[1].clear();
-        for (int i = 0; i < 7; i++) { racks[0].add(draw()); racks[1].add(draw()); }
+        for (int i=0;i<7 && !bag.isEmpty(); i++) { racks[0].add(draw()); racks[1].add(draw()); }
 
         premiums = GridFactory.buildPremiums(N);
     }
+
 
     // ---------- READ ----------
     @Override
@@ -145,7 +145,7 @@ public final class GuiGameServiceAdapter implements GuiGameService {
 
     @Override public List<Tile> rack() { return List.copyOf(racks[cur]); }
     @Override public int[] scores() { return new int[]{scores[0], scores[1]}; }
-    @Override public int bagCount() { return bagCount; }
+    @Override public int bagCount() { return bag.size(); }
     @Override public int currentPlayer() { return cur; }
     @Override public boolean isFirstMove() { return firstMove; }
 
@@ -199,7 +199,7 @@ public final class GuiGameServiceAdapter implements GuiGameService {
         ValidationResult vr = preview();
         if (!vr.ok()) return ActionResult.invalid(vr.reason());
 
-        for (var e : tentative.entrySet()) {
+        for (var e: tentative.entrySet()) {
             Coord c = e.getKey();
             Tentative t = e.getValue();
             char ch = t.tile().blank() && t.blankAs != null
@@ -209,9 +209,8 @@ public final class GuiGameServiceAdapter implements GuiGameService {
             removeFromRack(cur, ch);
         }
         tentative.clear();
-        scores[cur] += vr.pendingScore();
 
-        int gained = Math.max(1, vr.pendingScore());
+        int gained = Math.max(0, vr.pendingScore());
         scores[cur] += gained;
         refill(cur);
         firstMove = false;
@@ -221,6 +220,7 @@ public final class GuiGameServiceAdapter implements GuiGameService {
         checkEndgameAfterTurn(who);
         return ActionResult.valid("Played for " + gained + " points.", gained);
     }
+
 
     @Override
     public ActionResult pass() {
@@ -272,15 +272,16 @@ public final class GuiGameServiceAdapter implements GuiGameService {
     private static boolean inBounds(int r, int c) { return 0 <= r && r < N && 0 <= c && c < N; }
 
     private void refill(int player) {
-        while (racks[player].size() < 7 && !bag.isEmpty()) racks[player].add(draw());
-        bagCount = bag.size();
+        while (racks[player].size() < 7 && !bag.isEmpty()) {
+            var t = draw();
+            if (t != null) racks[player].add(t);
+        }
     }
 
     private Tile draw() {
-        var t = bag.draw();
+        var t = bag.draw();                 // null if empty
         if (t == null) return null;
-        bagCount = bag.size();
-        char guiLetter = t.blank() ? '_' : t.letter();              // '_' used by GUI drag
+        char guiLetter = t.blank() ? '_' : t.letter();
         int pts = t.blank() ? 0 : tiles.pointOf(guiLetter);
         return new Tile(guiLetter, pts, t.blank());
     }
