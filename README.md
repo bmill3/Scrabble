@@ -3,11 +3,43 @@
 ---
 ## Grader Note:
 
-- Use the following command to execute:  `2.3.1 Validating and Scoring Program`
+#### Use the following commands to execute the `Scrabble GUI` on your machine's Operating System:
 
+---
+
+
+#### MacOS:
 ```bash
+  java --module-path dist/lib/mac --add-modules javafx.controls,javafx.graphics,javafx.base \
+     -jar dist/scrabbleGui.jar dictionaries_and_examples/sowpods.txt
 
-java -jar scorechecker.jar sowpods.txt
+```
+
+#### Linux:
+```bash
+  java --module-path dist/lib/linux --add-modules javafx.controls,javafx.graphics,javafx.base \
+     -jar dist/scrabbleGui.jar dictionaries_and_examples/enable.txt
+```
+
+#### Windows:
+```bash
+  java --module-path dist\lib\win --add-modules javafx.controls,javafx.graphics,javafx.base ^
+     -jar dist\scrabbleGui.jar dictionaries_and_examples\twl06.txt
+
+```
+
+---
+
+#### Use the following command to execute `CLI solver.jar` on your machine (OS agnostic):
+```bash
+  java -jar dist/solver.jar sowpods.txt
+```
+
+---
+
+#### Use the following command to execute `CLI scorechecker.jar` on your machine (OS agnostic):
+```bash
+  java -jar dist/scorechecker.jar sowpods.txt
 ```
 
 ---
