@@ -23,7 +23,21 @@ public final class ControlsView extends VBox {
             else new Alert(Alert.AlertType.INFORMATION, ar.message()).showAndWait();
         });
 
-        var exch = new Button("Exchange"); exch.setOnAction(e -> {/* TODO: popup chooser */});
+        var exch = new Button("Exchange");
+        exch.setOnAction(e -> {
+            TextInputDialog d = new TextInputDialog();
+            d.setTitle("Exchange Tiles");
+            d.setHeaderText("Enter rack indexes to exchange (0–6), comma-separated");
+            d.setContentText("Indexes:");
+            var ans = d.showAndWait().orElse("");
+            if (ans.isBlank()) return;
+            var idx = new java.util.ArrayList<Integer>();
+            for (String s : ans.split(",")) {
+                try { idx.add(Integer.parseInt(s.trim())); } catch (NumberFormatException ignore) {}
+            }
+            var ar = vm.exchange(idx);
+            new Alert(ar.ok() ? Alert.AlertType.INFORMATION : Alert.AlertType.WARNING, ar.message()).showAndWait();
+        });
         var pass = new Button("Pass"); pass.setOnAction(e -> vm.pass());
         var recall = new Button("Recall"); recall.setOnAction(e -> vm.recall());
         var shuffle = new Button("Shuffle"); shuffle.setOnAction(e -> vm.shuffle());

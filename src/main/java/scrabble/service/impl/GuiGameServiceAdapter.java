@@ -33,11 +33,22 @@ public final class GuiGameServiceAdapter implements GuiGameService {
     private int cur = 0;
     private boolean firstMove = true;
     private int passes = 0;
-    private static final int PASS_LIMIT = 6; // 6 scoreless turns total
+    private static final int PASS_LIMIT = Integer.MAX_VALUE; // 6 scoreless turns total
     private int bagCount = 100;
     private final Random rng = new Random();
     private boolean gameOver = false;
     private String gameOverText = "";
+    private TileBag bag;
+    private TileSet tiles;
+
+    {
+        try {
+            tiles = TileSet.fromFile();     // dictionaries_and_examples/scrabble_tiles.txt
+            bag = new TileBag(tiles);
+        } catch (java.io.IOException e) {
+            throw new RuntimeException("Failed to load tileset", e);
+        }
+    }
 
     // model helpers
     private PremiumGrid premiums = GridFactory.buildPremiums(N);
@@ -93,8 +104,10 @@ public final class GuiGameServiceAdapter implements GuiGameService {
     @Override
     public void newGame(String dictionaryPath) {
         // clear board
-        for (int r = 0; r < N; r++) for (int c = 0; c < N; c++) board.setTile(r, c, null);
-        tentative.clear();
+        bag = new TileBag(tiles);
+        bagCount = bag.size();
+        racks[0].clear(); racks[1].clear();
+        for (int i = 0; i < 7; i++) { racks[0].add(draw()); racks[1].add(draw()); }
 
         // reset state
         scores[0] = scores[1] = 0;
@@ -162,8 +175,10 @@ public final class GuiGameServiceAdapter implements GuiGameService {
         for (var e : tentative.entrySet()) {
             Coord c = e.getKey();
             Tentative t = e.getValue();
-            char lower = Character.toLowerCase(t.tile().letter());
-            after.setTile(c.row(), c.col(), new Tile(lower, t.tile().points(), t.tile().blank()));
+            char ch = t.tile().blank() && t.blankAs != null
+                    ? Character.toLowerCase(t.blankAs)
+                    : Character.toLowerCase(t.tile().letter());
+            after.setTile(c.row(), c.col(), new Tile(ch, t.tile().points(), t.tile().blank()));
         }
 
         // Validate (dictionary is loaded + lowercase)
@@ -187,11 +202,14 @@ public final class GuiGameServiceAdapter implements GuiGameService {
         for (var e : tentative.entrySet()) {
             Coord c = e.getKey();
             Tentative t = e.getValue();
-            char lower = Character.toLowerCase(t.tile().letter());
-            board.setTile(c.row(), c.col(), new Tile(lower, t.tile().points(), t.tile().blank()));
-            removeFromRack(cur, t.tile().letter());
+            char ch = t.tile().blank() && t.blankAs != null
+                    ? Character.toLowerCase(t.blankAs)
+                    : Character.toLowerCase(t.tile().letter());
+            board.setTile(c.row(), c.col(), new Tile(ch, t.tile().points(), t.tile().blank()));
+            removeFromRack(cur, ch);
         }
         tentative.clear();
+        scores[cur] += vr.pendingScore();
 
         int gained = Math.max(1, vr.pendingScore());
         scores[cur] += gained;
@@ -254,13 +272,17 @@ public final class GuiGameServiceAdapter implements GuiGameService {
     private static boolean inBounds(int r, int c) { return 0 <= r && r < N && 0 <= c && c < N; }
 
     private void refill(int player) {
-        while (racks[player].size() < 7 && bagCount > 0) racks[player].add(draw());
+        while (racks[player].size() < 7 && !bag.isEmpty()) racks[player].add(draw());
+        bagCount = bag.size();
     }
 
     private Tile draw() {
-        if (bagCount > 0) bagCount--;
-        char ch = (char) ('A' + rng.nextInt(26));
-        return new Tile(ch, letterPoints(ch), false);
+        var t = bag.draw();
+        if (t == null) return null;
+        bagCount = bag.size();
+        char guiLetter = t.blank() ? '_' : t.letter();              // '_' used by GUI drag
+        int pts = t.blank() ? 0 : tiles.pointOf(guiLetter);
+        return new Tile(guiLetter, pts, t.blank());
     }
 
     private int letterPoints(char ch) {
@@ -276,19 +298,19 @@ public final class GuiGameServiceAdapter implements GuiGameService {
         };
     }
 
-    private void removeFromRack(int player, char used) {
-        char U = Character.toUpperCase(used);
+    private void removeFromRack(int player, char usedAsLower) {
+        char U = Character.toUpperCase(usedAsLower);
         for (int i = 0; i < racks[player].size(); i++) {
             if (Character.toUpperCase(racks[player].get(i).letter()) == U) {
                 racks[player].remove(i); return;
             }
         }
-        // if letter not found, consume a blank if present ('*' or '_')
         for (int i = 0; i < racks[player].size(); i++) {
-            char L = racks[player].get(i).letter();
-            if (L == '*' || L == '_') { racks[player].remove(i); return; }
+            var t = racks[player].get(i);
+            if (t.blank() || t.letter() == '_') { racks[player].remove(i); return; }
         }
     }
+
 
 
     // ---------- Computer Turn ----------
@@ -307,7 +329,10 @@ public final class GuiGameServiceAdapter implements GuiGameService {
 
             // 2. Build rack string
             StringBuilder sb = new StringBuilder();
-            for (Tile t : racks[cur]) sb.append(Character.toLowerCase(t.letter()));
+            for (Tile t : racks[cur]) {
+                char ch = Character.toLowerCase(t.letter());
+                sb.append(ch == '_' ? '*' : ch);
+            }
             String rackLetters = sb.toString();
 
             // 3. Ask solver for best move
