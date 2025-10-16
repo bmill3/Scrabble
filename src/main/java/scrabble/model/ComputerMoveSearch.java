@@ -91,8 +91,8 @@ public final class ComputerMoveSearch {
             anchors[ctr[0]][ctr[1]] = true;
         }
 
-        // valid cross checks
-        final int[][] xcheck = CrossChecks.buildForAcross(A, trie);
+        // Cross-check masks
+        final int[][] xcheck = CrossChecks.buildForAcross(A, dict);
 
         // For each anchor in each row, try to extend right
         for (int r = 0; r < n; r++) {
