@@ -11,13 +11,16 @@ public final class BoardViewModel {
 
     public BoardViewModel(GuiGameService svc) {
         this.svc = svc;
-        for (int r=0;r<15;r++) for (int c=0;c<15;c++) cells[r][c] = new SimpleStringProperty("");
+        for (int r=0;r<15;r++)
+            for (int c=0;c<15;c++)
+                cells[r][c] = new SimpleStringProperty("");
     }
 
     public void refresh() {
         char[][] g = svc.boardLetters();
-        for (int r=0;r<15;r++) for (int c=0;c<15;c++)
-            cells[r][c].set(g[r][c]=='.' ? "" : String.valueOf(g[r][c]));
+        for (int r=0;r<15;r++)
+            for (int c=0;c<15;c++)
+                cells[r][c].set(g[r][c]=='.' ? "" : String.valueOf(g[r][c]));
     }
 
     public StringProperty cell(int r, int c){ return cells[r][c]; }

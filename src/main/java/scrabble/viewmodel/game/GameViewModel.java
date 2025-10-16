@@ -4,8 +4,13 @@ import javafx.beans.property.*;
 import scrabble.service.ActionResult;
 import scrabble.service.GuiGameService;
 
+import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Root ViewModel connecting GUI to the GuiGameService.
+ * Now exposes ActionResult for Play/Pass and listener hooks for GUI refresh.
+ */
 public final class GameViewModel {
     private final GuiGameService svc;
     private final IntegerProperty cur = new SimpleIntegerProperty(0);
@@ -17,6 +22,8 @@ public final class GameViewModel {
 
     private final BoardViewModel boardVM;
     private final RackViewModel rackVM;
+
+    private final List<Runnable> listeners = new ArrayList<>();
 
     public GameViewModel(GuiGameService svc) {
         this.svc = svc;
@@ -31,29 +38,66 @@ public final class GameViewModel {
 
     public void refreshAll() {
         int[] s = svc.scores();
-        p0.set(s[0]); p1.set(s[1]);
+        p0.set(s[0]);
+        p1.set(s[1]);
         bag.set(svc.bagCount());
         cur.set(svc.currentPlayer());
         first.set(svc.isFirstMove());
         boardVM.refresh();
         rackVM.refresh();
         status.set("");
+        fireChanged();
     }
 
-    public void play() { setStatus(svc.play()); refreshAll(); }
-    public void pass() { setStatus(svc.pass()); refreshAll(); }
-    public void exchange(List<Integer> idx) { setStatus(svc.exchange(idx)); refreshAll(); }
-    public void recall() { svc.recallAll(); boardVM.refresh(); rackVM.refresh(); status.set("Recalled."); }
-    public void shuffle() { svc.shuffleRack(); rackVM.refresh(); }
+    // ---------- Actions ----------
+    public ActionResult play() {
+        ActionResult r = svc.play();
+        refreshAll();
+        setStatus(r);
+        return r;
+    }
 
-    private void setStatus(ActionResult r){ status.set(r.message()); }
+    public ActionResult pass() {
+        ActionResult r = svc.pass();
+        refreshAll();
+        setStatus(r);
+        return r;
+    }
 
-    public BoardViewModel boardVM(){ return boardVM; }
-    public RackViewModel rackVM(){ return rackVM; }
-    public ReadOnlyIntegerProperty p0Score(){ return p0; }
-    public ReadOnlyIntegerProperty p1Score(){ return p1; }
-    public ReadOnlyIntegerProperty bagCount(){ return bag; }
-    public ReadOnlyIntegerProperty currentPlayer(){ return cur; }
-    public ReadOnlyBooleanProperty firstMove(){ return first; }
-    public ReadOnlyStringProperty status(){ return status; }
+    public ActionResult exchange(List<Integer> idx) {
+        ActionResult r = svc.exchange(idx);
+        refreshAll();
+        setStatus(r);
+        return r;
+    }
+
+    public void recall() {
+        svc.recallAll();
+        boardVM.refresh();
+        rackVM.refresh();
+        status.set("Recalled.");
+        fireChanged();
+    }
+
+    public void shuffle() {
+        svc.shuffleRack();
+        rackVM.refresh();
+        fireChanged();
+    }
+
+    // ---------- Listeners ----------
+    public void addListener(Runnable r) { listeners.add(r); }
+    private void fireChanged() { listeners.forEach(Runnable::run); }
+
+    private void setStatus(ActionResult r) { status.set(r.message()); }
+
+    // ---------- Getters ----------
+    public BoardViewModel boardVM() { return boardVM; }
+    public RackViewModel rackVM() { return rackVM; }
+    public ReadOnlyIntegerProperty p0Score() { return p0; }
+    public ReadOnlyIntegerProperty p1Score() { return p1; }
+    public ReadOnlyIntegerProperty bagCount() { return bag; }
+    public ReadOnlyIntegerProperty currentPlayer() { return cur; }
+    public ReadOnlyBooleanProperty firstMove() { return first; }
+    public ReadOnlyStringProperty status() { return status; }
 }
