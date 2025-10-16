@@ -19,52 +19,62 @@ public final class ConsoleSolverView {
     }
 
     public void run() {
-        // read board
-        BoardParser p = new BoardParser(in);
-        try {
-            p.setInitialBoardConfig();
-        } catch (IllegalArgumentException e) {
-            System.err.println("No board found on stdin.");
-            return;
-        }
-        p.setAllRowsHavePairedStringElements();
-        List<String[]> original = p.getAllRowsHavePairedStringElements();
+        BoardParser parser = new BoardParser(in);
+        boolean processedAny = false;
 
-        String rack = null;
+        while (true) {
+            try {
+                parser.setInitialBoardConfig();
+                parser.setAllRowsHavePairedStringElements();
+            } catch (IllegalArgumentException e) {
+                if (!processedAny) {
+                    System.err.println("No board found on stdin.");
+                }
+                break;
+            }
+
+            List<String[]> original = parser.getAllRowsHavePairedStringElements();
+            String rack = readNextRack();
+
+            if (rack == null) {
+                System.err.println("No rack line found after board.");
+                break;
+            }
+
+            try {
+                var result = SolverService.solveBestMove(original, rack, scoreVm.dictionary());
+
+                System.out.println("Input Board:");
+                printGrid(original);
+                System.out.println("Tray: " + rack);
+
+                ScoreReportViewModel r = result.report();
+                if (r.legal() && r.score() != null && result.word() != null) {
+                    System.out.println("Solution " + result.word() + " has " + r.score() + " points");
+                } else {
+                    System.out.println("No legal solution");
+                }
+
+                System.out.println("Solution Board:");
+                printGrid(result.resultBoardTokens());
+                System.out.println();
+
+            } catch (IOException ioe) {
+                System.err.println("Solver failed: " + ioe.getMessage());
+            }
+
+            processedAny = true;
+        }
+    }
+
+    private String readNextRack() {
         while (in.hasNextLine()) {
             String line = in.nextLine();
             if (!line.trim().isEmpty()) {
-                rack = line;
-                break;
+                return line;
             }
         }
-
-        if (rack == null) {
-            System.err.println("No rack line found after board.");
-            return;
-        }
-
-        try {
-            var result = SolverService.solveBestMove(original, rack, scoreVm.dictionary());
-
-            System.out.println("Input Board:");
-            printGrid(original);
-            System.out.println("Tray: " + rack);
-
-            ScoreReportViewModel r = result.report();
-            if (r.legal() && r.score() != null && result.word() != null) {
-                System.out.println("Solution " + result.word() + " has " + r.score() + " points");
-            } else {
-                System.out.println("No legal solution");
-            }
-
-            System.out.println("Solution Board:");
-            printGrid(result.resultBoardTokens());
-            System.out.println();
-
-        } catch (IOException ioe) {
-            System.err.println("Solver failed: " + ioe.getMessage());
-        }
+        return null;
     }
 
     private static void printGrid(List<String[]> grid) {
