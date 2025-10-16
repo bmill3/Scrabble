@@ -11,20 +11,20 @@
 #### MacOS:
 ```bash
   java --module-path dist/lib/mac --add-modules javafx.controls,javafx.graphics,javafx.base \
-     -jar dist/scrabbleGui.jar dictionaries_and_examples/sowpods.txt
+     -jar scrabbleGui.jar dictionaries_and_examples/sowpods.txt
 
 ```
 
 #### Linux:
 ```bash
   java --module-path dist/lib/linux --add-modules javafx.controls,javafx.graphics,javafx.base \
-     -jar dist/scrabbleGui.jar dictionaries_and_examples/enable.txt
+     -jar scrabbleGui.jar dictionaries_and_examples/enable.txt
 ```
 
 #### Windows:
 ```bash
   java --module-path dist\lib\win --add-modules javafx.controls,javafx.graphics,javafx.base ^
-     -jar dist\scrabbleGui.jar dictionaries_and_examples\twl06.txt
+     -jar scrabbleGui.jar dictionaries_and_examples\twl06.txt
 
 ```
 
@@ -32,14 +32,14 @@
 
 #### Use the following command to execute `CLI solver.jar` on your machine (OS agnostic):
 ```bash
-  java -jar dist/solver.jar sowpods.txt
+  java -jar solver.jar sowpods.txt
 ```
 
 ---
 
 #### Use the following command to execute `CLI scorechecker.jar` on your machine (OS agnostic):
 ```bash
-  java -jar dist/scorechecker.jar sowpods.txt
+  java -jar scorechecker.jar sowpods.txt
 ```
 
 ---
