@@ -100,4 +100,6 @@ public final class GameViewModel {
     public ReadOnlyIntegerProperty currentPlayer() { return cur; }
     public ReadOnlyBooleanProperty firstMove() { return first; }
     public ReadOnlyStringProperty status() { return status; }
+    public boolean gameOver() { return svc.isGameOver(); }
+    public String gameOverText() { return svc.gameOverSummary(); }
 }

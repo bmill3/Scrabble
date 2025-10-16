@@ -32,5 +32,27 @@ public final class ControlsView extends VBox {
 
         getChildren().addAll(p0,p1,bag,turn,new Separator(),
                 play,exch,pass,recall,shuffle,new Separator(),status);
+
+        play.disableProperty().addListener((obs, oldV, newV) -> {}); // no-op to keep fx happy
+
+        Runnable maybeGameOver = () -> {
+            if (vm.gameOver()) {
+                new Alert(Alert.AlertType.INFORMATION, vm.gameOverText()).showAndWait();
+                play.setDisable(true);
+                pass.setDisable(true);
+                exch.setDisable(true);
+                recall.setDisable(true);
+                shuffle.setDisable(true);
+            }
+        };
+
+        play.setOnAction(e -> {
+            var ar = vm.play();
+            if (!ar.ok()) new Alert(Alert.AlertType.WARNING, ar.message()).showAndWait();
+            else new Alert(Alert.AlertType.INFORMATION, ar.message()).showAndWait();
+            maybeGameOver.run();
+        });
+
+        pass.setOnAction(e -> { vm.pass(); maybeGameOver.run(); });
     }
 }

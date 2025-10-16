@@ -33,13 +33,49 @@ public final class GuiGameServiceAdapter implements GuiGameService {
     private int cur = 0;
     private boolean firstMove = true;
     private int passes = 0;
+    private static final int PASS_LIMIT = 6; // 6 scoreless turns total
     private int bagCount = 100;
     private final Random rng = new Random();
+    private boolean gameOver = false;
+    private String gameOverText = "";
 
     // model helpers
     private PremiumGrid premiums = GridFactory.buildPremiums(N);
-    private final scrabble.model.Dictionary dict = initDictionary();  // ✅ words loaded
-    private final Trie trie = initTrie(dict);                         // ✅ trie built from same dict
+    private final scrabble.model.Dictionary dict = initDictionary();
+    private final Trie trie = initTrie(dict);
+
+    @Override public boolean isGameOver() { return gameOver; }
+    @Override public String gameOverSummary() { return gameOverText; }
+
+    private int rackSum(int p) {
+        int sum = 0;
+        for (Tile t : racks[p]) sum += letterPoints(t.letter());
+        return sum;
+    }
+
+    private void endGameByGoOut(int winner) {
+        int loser = winner ^ 1;
+        int loserSum = rackSum(loser);
+        scores[winner] += loserSum;
+        scores[loser]  -= loserSum;
+        gameOver = true;
+        gameOverText = "Game over: P" + (winner+1) + " went out. +" + loserSum +
+                " bonus; final " + scores[0] + "–" + scores[1] + ".";
+    }
+
+    private void endGameByPasses() {
+        gameOver = true;
+        String who = (scores[0] == scores[1]) ? "Tie" :
+                (scores[0] > scores[1] ? "P1 wins" : "P2 wins");
+        gameOverText = "Game over: " + PASS_LIMIT + " consecutive passes. " +
+                who + " " + scores[0] + "–" + scores[1] + ".";
+    }
+
+    private void checkEndgameAfterTurn(int justPlayed) {
+        if (gameOver) return;
+        if (bagCount == 0 && racks[justPlayed].isEmpty()) { endGameByGoOut(justPlayed); return; }
+        if (passes >= PASS_LIMIT) { endGameByPasses(); }
+    }
 
     private static scrabble.model.Dictionary initDictionary() {
         scrabble.model.Dictionary d = new scrabble.model.Dictionary(DICT_PATH);
@@ -144,6 +180,7 @@ public final class GuiGameServiceAdapter implements GuiGameService {
     // ---------- Play ----------
     @Override
     public ActionResult play() {
+        int who = cur;
         ValidationResult vr = preview();
         if (!vr.ok()) return ActionResult.invalid(vr.reason());
 
@@ -163,7 +200,7 @@ public final class GuiGameServiceAdapter implements GuiGameService {
         passes = 0;
         cur ^= 1;
         computerTurn();
-
+        checkEndgameAfterTurn(who);
         return ActionResult.valid("Played for " + gained + " points.", gained);
     }
 
@@ -171,8 +208,10 @@ public final class GuiGameServiceAdapter implements GuiGameService {
     public ActionResult pass() {
         tentative.clear();
         passes++;
+        int who = cur;
         cur ^= 1;                   // hand turn to computer
         computerTurn();             // computer moves immediately
+        checkEndgameAfterTurn(who);
         return ActionResult.valid("Passed.", 0);
     }
 
@@ -238,12 +277,19 @@ public final class GuiGameServiceAdapter implements GuiGameService {
     }
 
     private void removeFromRack(int player, char used) {
+        char U = Character.toUpperCase(used);
         for (int i = 0; i < racks[player].size(); i++) {
-            if (Character.toUpperCase(racks[player].get(i).letter()) == Character.toUpperCase(used)) {
+            if (Character.toUpperCase(racks[player].get(i).letter()) == U) {
                 racks[player].remove(i); return;
             }
         }
+        // if letter not found, consume a blank if present ('*' or '_')
+        for (int i = 0; i < racks[player].size(); i++) {
+            char L = racks[player].get(i).letter();
+            if (L == '*' || L == '_') { racks[player].remove(i); return; }
+        }
     }
+
 
     // ---------- Computer Turn ----------
     private void computerTurn() {
@@ -270,6 +316,7 @@ public final class GuiGameServiceAdapter implements GuiGameService {
                 System.out.println("[Computer] No valid move found.");
                 passes++;
                 cur ^= 1;
+                checkEndgameAfterTurn(cur ^ 1);
                 return;
             }
 
@@ -278,20 +325,28 @@ public final class GuiGameServiceAdapter implements GuiGameService {
             for (int r = 0; r < 15; r++) {
                 for (int c = 0; c < 15; c++) {
                     String tok = tokens.get(r)[c];
+                    boolean wasEmpty = (board.getTile(r, c) == null);
                     if (scrabble.util.BoardFormat.isLetterToken(tok)) {
                         char ch = Character.toLowerCase(scrabble.util.BoardFormat.letterOf(tok));
+                        if (wasEmpty) {
+                            removeFromRack(cur, ch);                   // discard from computer rack
+                        }
                         board.setTile(r, c, new Tile(ch, letterPoints(ch), false));
                     }
                 }
             }
 
+
             // 5. Update score
+            passes = 0;
+            int who = cur;
             scores[cur] += res.report().score();
             refill(cur);
             System.out.println("[Computer] Played " + res.word() + " for " + res.report().score() + " points.");
 
             // 6. Next turn back to player
             cur ^= 1;
+            checkEndgameAfterTurn(who);
 
         } catch (Exception e) {
             e.printStackTrace();
