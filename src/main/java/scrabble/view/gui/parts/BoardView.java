@@ -27,14 +27,17 @@ public final class BoardView extends GridPane {
         letter.textProperty().bind(vm.cell(r, c));
         letter.getStyleClass().add("cell-letter");
 
-        String bonusText = vm.premiumAt(r, c);
-        Label bonus = new Label(bonusText);
+        String prem = vm.premiumAt(r, c); // "", "DW", "TW", "DL", "TL"
+        Label bonus = new Label(prem);
         bonus.getStyleClass().add("cell-bonus");
 
         Label star = new Label("★");
         star.getStyleClass().add("cell-star");
         star.visibleProperty().bind(letter.textProperty().isEmpty().and(
                 new SimpleBooleanProperty(r == 7 && c == 7)));
+
+        // show premium text only when empty
+        bonus.visibleProperty().bind(letter.textProperty().isEmpty());
 
         Rectangle bg = new Rectangle(40, 40);
         bg.getStyleClass().add("cell-bg");
@@ -45,10 +48,17 @@ public final class BoardView extends GridPane {
         cell.setAlignment(Pos.CENTER);
         cell.getStyleClass().add("cell");
 
-        cell.setOnDragOver(e -> {
-            if (e.getDragboard().hasString()) e.acceptTransferModes(TransferMode.MOVE);
-            e.consume();
-        });
+        // add premium class for CSS coloring
+        String premiumClass = switch (prem) {
+            case "DW" -> "dw";
+            case "TW" -> "tw";
+            case "DL" -> "dl";
+            case "TL" -> "tl";
+            default -> "np"; // normal/plain
+        };
+        cell.getStyleClass().add(premiumClass);
+
+        cell.setOnDragOver(e -> { if (e.getDragboard().hasString()) e.acceptTransferModes(TransferMode.MOVE); e.consume(); });
         cell.setOnDragDropped(e -> {
             var db = e.getDragboard();
             boolean ok = false;
