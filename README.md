@@ -41,6 +41,37 @@
 ```bash
   java -jar scorechecker.jar sowpods.txt
 ```
+---
+## Scrabble Solver – Algorithm and Data Structure Design
+
+The solver finds the highest-scoring legal move given the current board, rack, and dictionary.
+
+**Data Structures**
+- **Trie:** fast prefix lookup for dictionary words and cross-checks.
+- **Board:** 15×15 grid with tiles and premium squares.
+- **Rack:** multiset of letters (array of counts + blanks).
+- **Anchors:** potential start/extend positions for new words.
+
+**Algorithm Overview**
+1. Compute anchors and cross-check sets for all open squares.
+2. For each row and column, build partial word patterns around anchors.
+3. Use a depth-first search through the Trie:
+    - Extend left/right (or up/down) from each anchor.
+    - Track used rack letters and enforce cross-checks.
+    - Evaluate words and all perpendicular words as they form.
+4. Score moves using letter/word premiums and bingo bonuses.
+5. Keep the best (or top N) legal plays.
+
+**Performance**
+Trie lookups are O(L) per word; pruning via anchors and cross-checks keeps runtime practical even though search is exponential in rack size.
+
+**Main Classes**
+`Board`, `Square`, `Rack`, `Trie`, `ComputerMoveSearch`, `Move`, `ScoreBreakdown`.
+
+**Notes**
+Dictionary loads once at startup (e.g., SOWPODS).  
+The solver is deterministic for a given board and rack.
+
 
 ---
 
